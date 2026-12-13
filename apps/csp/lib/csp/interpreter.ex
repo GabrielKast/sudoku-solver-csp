@@ -1,0 +1,110 @@
+defmodule CSP.Interpreter do
+  @moduledoc """
+  The interpreter applies the rules to a grid and returns the next orders or
+  a verdict (design D6, D7). It is a calculation: it keeps nothing from one
+  wave to the next, and knows nothing about Sudoku. It names groups, not
+  cells; turning groups into cells is the addresser's job (design D4).
+
+  Deductions (design D6, D16):
+
+  - elimination, for rules `:all_different` and `:exactly_once`: a cell
+    that changed in the last wave and is now solved with a value gives
+    "remove {value}" in each of its groups, except that cell;
+  - only place, for rules `:exactly_once` only: when one of the rule's
+    values has a single possible cell left in the group, and that cell is
+    not solved yet, "that cell: keep only {that value}".
+
+  Verdicts (design D7), in this order of priority:
+
+  - `:invalid` when a cell has no candidate, when two cells of a re-checked
+    group are solved with the same value, or when a value of a re-checked
+    `:exactly_once` rule has no possible cell left;
+  - `:solved` when every cell is solved;
+  - `:orders` when there are orders, `:calm` otherwise.
+  """
+
+  alias CSP.{CellState, Index, Interpretation, Order, Rule, Store}
+
+  @eliminating [:all_different, :exactly_once]
+
+  @doc "Reads a grid with the rules and the index."
+  @spec run(Store.t(), [Rule.t()], Index.t()) :: Interpretation.t()
+  def run(%Store{} = store, rules, %Index{} = index) do
+    by_name = Map.new(rules, &{&1.name, &1})
+    changed = Enum.sort(store.changed)
+
+    rechecked =
+      changed |> Enum.flat_map(&Index.groups_of(index, &1)) |> Enum.uniq() |> Enum.sort()
+
+    rechecked_rules = Enum.map(rechecked, &Map.fetch!(by_name, &1))
+
+    cond do
+      invalid?(store, rechecked_rules) ->
+        verdict(:invalid, [], rechecked)
+
+      Enum.all?(store.cells, fn {_, state} -> CellState.solved?(state) end) ->
+        verdict(:solved, [], rechecked)
+
+      true ->
+        orders =
+          elimination(store, changed, index, by_name) ++ only_place(store, rechecked_rules)
+
+        verdict(if(orders == [], do: :calm, else: :orders), orders, rechecked)
+    end
+  end
+
+  defp verdict(verdict, orders, rechecked),
+    do: %Interpretation{verdict: verdict, orders: orders, rechecked: rechecked}
+
+  # A cell with no candidate is looked for in every cell; the two group
+  # checks only in the re-checked groups (a group can only break when one of
+  # its cells changed).
+  defp invalid?(store, rules) do
+    Enum.any?(store.cells, fn {_, state} -> CellState.empty?(state) end) or
+      Enum.any?(rules, &(same_value_twice?(store, &1) or value_without_place?(store, &1)))
+  end
+
+  defp same_value_twice?(store, %Rule{kind: kind, cells: cells}) when kind in @eliminating do
+    values =
+      for cell <- cells,
+          state = Store.cell(store, cell),
+          CellState.solved?(state),
+          do: state.value
+
+    length(values) != length(Enum.uniq(values))
+  end
+
+  defp same_value_twice?(_store, _rule), do: false
+
+  defp value_without_place?(store, %Rule{kind: :exactly_once, cells: cells, values: values}) do
+    possible =
+      cells
+      |> Enum.map(&Store.cell(store, &1).candidates)
+      |> Enum.reduce(MapSet.new(), &MapSet.union/2)
+
+    not MapSet.subset?(values, possible)
+  end
+
+  defp value_without_place?(_store, _rule), do: false
+
+  defp elimination(store, changed, index, by_name) do
+    for cell <- changed,
+        %CellState{value: value} = state = Store.cell(store, cell),
+        CellState.solved?(state),
+        groups =
+          Enum.filter(Index.groups_of(index, cell), &(by_name[&1].kind in @eliminating)),
+        groups != [] do
+      Order.remove([value], groups, [cell])
+    end
+  end
+
+  defp only_place(store, rules) do
+    for %Rule{kind: :exactly_once, cells: cells, values: values} <- rules,
+        value <- Enum.sort(values),
+        [cell] <- [Enum.filter(cells, &MapSet.member?(Store.cell(store, &1).candidates, value))],
+        not CellState.solved?(Store.cell(store, cell)),
+        uniq: true do
+      Order.keep_only(cell, [value])
+    end
+  end
+end

@@ -1,0 +1,12 @@
+# Grids derived by Claude from grid1 of norvig.txt (Project Euler, via Norvig), with the user's agreement (2026-12-13).
+# No published source holds them: each modification is written next to the grid.
+# Format: one puzzle per line; 0 = empty cell.
+
+# two_fives_row_4: grid1 with a 5 written in L4C1 and in L4C5 (both empty in grid1). Row 4 then holds two 5s.
+# Well formed, but impossible.
+# expected: no_solution
+003020600900305001001806400508152900700000008006708200002609500800203009005010300
+
+# malformed: grid1 with its last character removed (80 characters instead of 81).
+# expected: model_error
+00302060090030500100180640000810290070000000800670820000260950080020300900501030

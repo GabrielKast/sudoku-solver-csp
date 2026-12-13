@@ -1,0 +1,32 @@
+schema: spec-driven
+
+context: |
+  Language: English
+  All artifacts must be written in English.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+rules:
+  proposal:
+    - Start with a "In plain words" section (3-5 sentences, no jargon) that the user can understand without prior knowledge
+    - Explain every technical term the first time it appears, with a concrete example (Sudoku when possible)
+    - Keep one small change per proposal; if it grows, split it into several changes
+    - Always state what is out of scope
+    - Tag important claims with the epistemic categories (Established / sourced, General knowledge, Deduction, Hypothesis, Original proposal - to verify)
+  design:
+    - List the alternatives considered and why one was chosen; decisions stay open until the user validates them
+    - Keep the generic CSP engine independent of Sudoku
+  specs:
+    - Use the user's validated vocabulary, not Claude's
+  tasks:
+    - Keep tasks small, each one checkable by a test or a visible result
+
+operations:
+  apply:
+    guidance:
+      - Work one task at a time and report what was done in plain words before moving on
+      - Validate behaviour with tests; report failures honestly
+      - Append an entry to journal_sudoku_solver.md
+  archive:
+    guidance:
+      - Summarize the archived change in plain words, in a few lines
+      - Append an entry to journal_sudoku_solver.md

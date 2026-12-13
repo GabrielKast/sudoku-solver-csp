@@ -1,0 +1,12 @@
+# Source: Peter Norvig, "Solving Every Sudoku Puzzle", https://norvig.com/sudoku.html (read on 2026-12-13).
+# Format: one 'puzzle [solution]' entry per line; '.' or 0 = empty cell.
+
+# grid1: "the first example" of the easy puzzles of Project Euler's Sudoku problem, as given on that page.
+# Solution: the solved grid printed on that page, copied from its 9-line display.
+# expected: solution
+003020600900305001001806400008102900700000008006708200002609500800203009005010300 483921657967345821251876493548132976729564138136798245372689514814253769695417382
+
+# grid2: "the first example from a list of hard puzzles" (magictour.free.fr/top95), as given on that page.
+# The page shows that elimination and only place alone leave it unsolved, so it needs attempts. No solution printed there.
+# expected: solution
+4.....8.5.3..........7......2.....6.....8.4......1.......6.3.7.5..2.....1.4......
