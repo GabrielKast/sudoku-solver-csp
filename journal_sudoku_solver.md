@@ -848,3 +848,15 @@ Agreed to create the repository and a first commit, without the JSON traces at t
 
 ### 2026-12-14 00:36 · Claude · process
 Added `/*.json` to `.gitignore` (the root traces stay on disk, untracked), ran `git init`, checked the files for secrets (none), and made the first commit (`fd328b1`, 136 files, branch `master`). Not pushed: there is no remote yet; asked the user where to push. Meta: the project enters version control after the first engine, so its history before that lives only in this journal.
+
+### 2026-12-14 00:38 · User · process
+Chose a public GitHub repository, and asked for several licence options so that the work cannot simply be taken.
+
+### 2026-12-14 00:38 · Claude · process
+Created https://github.com/GabrielKast/sudoku-solver-csp (public) with `gh` and pushed both commits. Proposed licence options [General knowledge, not legal advice]: no licence (all rights reserved), AGPL-3.0, GPL-3.0, MPL-2.0, MIT/Apache-2.0, CC BY-NC-SA 4.0 for the documents, PolyForm Noncommercial; recommended AGPL-3.0 for the code with CC BY-NC-SA 4.0 for the documents and journal. Nothing chosen or committed yet. Meta: publishing raises an ownership question the project had not met before.
+
+### 2026-12-14 00:41 · User · process
+Chose AGPL-3.0 for the code and CC BY-NC-SA 4.0 for the documents (options B and F).
+
+### 2026-12-14 00:41 · Claude · process
+Added `LICENSE` (AGPL-3.0, verbatim text from GitHub's licence API), `LICENSE-docs` (CC BY-NC-SA 4.0, verbatim legal code from creativecommons.org), and a "License" section in the README: copyright Gabriel Kastenbaum 2026, which licence covers which files, and what is not covered (test grids keep their sources' terms; OpenSpec skills are MIT). Committed and pushed. Meta: the project's ownership is now written down, separating the code from the talk material.
