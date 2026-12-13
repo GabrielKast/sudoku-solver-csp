@@ -860,3 +860,21 @@ Chose AGPL-3.0 for the code and CC BY-NC-SA 4.0 for the documents (options B and
 
 ### 2026-12-14 00:41 · Claude · process
 Added `LICENSE` (AGPL-3.0, verbatim text from GitHub's licence API), `LICENSE-docs` (CC BY-NC-SA 4.0, verbatim legal code from creativecommons.org), and a "License" section in the README: copyright Gabriel Kastenbaum 2026, which licence covers which files, and what is not covered (test grids keep their sources' terms; OpenSpec skills are MIT). Committed and pushed. Meta: the project's ownership is now written down, separating the code from the talk material.
+
+### 2026-12-14 00:43 · User · tooling
+Asked that lists in the JSON trace be written on one line ([1, 2, 3]) instead of one item per line.
+
+### 2026-12-14 00:43 · Claude · tooling
+Checked the files before changing code: `diabolical.json` (written by the 1.3 command) already has every list on one line (`"candidates": [1,4,5,6,7]`, one puzzle row per line), as do the old v1.2 files; only the spacing differs from the viewer's own examples (`[1, 4, 5]`). Asked the user which file or tool showed lists over several lines (an editor reformatting, perhaps), and offered to add the space after commas. Meta: a reported symptom checked against the files before touching the code.
+
+### 2026-12-14 00:44 · User · tooling
+Found that VS Code shows the lists on one line; the line breaks came from opening the file with `less`.
+
+### 2026-12-14 00:44 · Claude · tooling
+Explained that `less` wraps lines longer than the terminal, so a long step looks split; `less -S` cuts long lines instead (scroll sideways with the arrows). No code change. Meta: the "bug" was in the viewing tool, not in the file.
+
+### 2026-12-14 00:45 · User · process
+Asked to commit and push the journal.
+
+### 2026-12-14 00:45 · Claude · process
+Committed the journal entries since the licences (the JSON formatting question and the `less` explanation) and pushed to GitHub. Meta: routine publication of the raw material.
