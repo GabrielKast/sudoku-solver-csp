@@ -842,3 +842,9 @@ Asked to commit and push.
 
 ### 2026-12-14 00:35 · Claude · process
 Did nothing: the solver project is not a git repository (no history, no remote). Asked the user whether to create one and where to push, and whether the example traces at the root (`easy.json`, `hard-all.json`, ... from the old v1.2 command) belong in it. Left the viewer's repository alone, since its uncommitted 1.3 work belongs to the other session. Meta: a routine request hit a fact nobody had checked; the project had never been under version control.
+
+### 2026-12-14 00:36 · User · process
+Agreed to create the repository and a first commit, without the JSON traces at the root.
+
+### 2026-12-14 00:36 · Claude · process
+Added `/*.json` to `.gitignore` (the root traces stay on disk, untracked), ran `git init`, checked the files for secrets (none), and made the first commit (`fd328b1`, 136 files, branch `master`). Not pushed: there is no remote yet; asked the user where to push. Meta: the project enters version control after the first engine, so its history before that lives only in this journal.
