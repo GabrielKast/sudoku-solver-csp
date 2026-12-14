@@ -1181,3 +1181,30 @@ Asked to write prompt 10, commit and push.
 
 ### 2026-12-14 18:39 · Claude · process
 Wrote `docs/prompt-10.md`: `/openspec-update-change add-move-propagation-mode` to revise the change's proposal, design, specs and tasks for "a cause is what happens to a cell" (reverses D17), no code; what the revision must cover (announcement contents, kinds of causes and their moves, queue order, wave mode checked against the reference, new tasks including the cause's step first in the trace and regenerating the Gist); parked points left out; then wait for review. Committed with `docs/review-move-mode.md` and the journal, and pushed. Meta: the session's state moves into files before `/clear`.
+
+### 2026-12-14 18:41 · Claude · process
+Started prompt 10 (`/openspec-update-change add-move-propagation-mode`): read the review 1.3, the journal entries, the change's proposal, design, specs and tasks, and the code (`CSP.Event`, `CSP.Cell`, `CSP.CellState`, `CSP.Causes`, `CSP.Interpreter`, `CSP.Receiver`, `CSP.Propagation`, the reference files, `Sudoku.Trace.diff/3`). No file of the change written yet. The user interrupted to ask for the working directory (`/home/g/wks/sudoku-solver-csp`). Meta: reading phase before the drafts; a pause asked by the user.
+
+### 2026-12-14 18:45 · Claude · architecture
+Drafted the revision of `add-move-propagation-mode` for "a cause is what happens to a cell" in a scratch file, not yet in the change (the skill asks for confirmation before writing): new decision D23 (three kinds of causes: "X is v", "X is fixed with v", "X lost the v", each with its move; placements first with events; "already waiting" and "moves forward" disappear), D17/D18 bullets reversed, spec scenarios rewritten (wave 31 of the hard grid as a scenario), H1c (wave mode must match the reference without re-recording), group 6 of tasks (11 tasks, trace order and Gist included). Four choices left open with a recommendation: Q7 what the announcement carries, Q8 one cause per value lost, Q9 the starting queue, Q10 the trace's first step. Literature found already in the review: "I lost the 7" / "I am solved" were Tack's `dmc` / `asn` events, the first design's own announcement. Meta: a reversed design decision is re-planned as drafts with open options, before any file or code changes.
+
+### 2026-12-14 18:56 · User · domain-understanding
+Corrected what "the queue" means: what goes into the interpreter is just a FIFO queue. "Placements first" is about what an interpreter produces (nothing, or a list of actions): in that list of actions, placements come before eliminations. Asked Claude to take it into account and ask the questions again, changed if needed.
+
+### 2026-12-14 18:56 · Claude · domain-understanding
+Took the correction: the queue of causes becomes plain first in, first out (this reverses the Q1 (b) reading built into D17 and `CSP.Causes`, two lists); "placements before eliminations" moves to the order of the actions in a move. Asked the questions again: what that order is for (writing order, one wave per move, or placements sent before eliminations), whether "keep only" counts as a placement, the order in which one wave's events enter the queue, and Q7–Q9 adjusted; Q10 (trace order) now follows from the order of the actions. Drafts not updated yet, waiting for the answers. Meta: Claude had placed the user's ordering rule in the wrong part of the pipeline; the user's model puts it on the output of the interpreter, not on its input.
+
+### 2026-12-14 19:07 · User · domain-understanding
+Answered the questions: A (a) placements before eliminations is for reading, "fixing a number matters more than removing candidates"; B (a) "keep only" is a placement; C (a) cells' order, and for one cell its losses then what it became; D (a) the cell says what happened; E "whatever, the simplest for now, I see no use case"; F (a) the start written as events.
+
+### 2026-12-14 19:07 · Claude · architecture
+Wrote the full revision of the change in a scratch copy of `openspec/` (not yet in the repository, waiting for the user's confirmation): new D23 (a cause is what happens to a cell; three kinds and their moves; FIFO queue; a move lists placements first; the start as events), notes on D17, D18, D21, Q1, Q6; Q7–Q9 and A–C recorded as answered; H1c (wave mode must match the reference without re-recording); both spec deltas rewritten (wave 31 as a scenario, new requirement "a move lists its placements before its eliminations", the history keeps each wave's orders); group 6 of tasks (12 tasks). E taken as one cause per value lost, the simplest by Claude's reading, flagged in the design. `openspec validate --strict` passes on the copy (after shortening two requirements the validator found too long). Meta: the drafts are checked by the tool before the user reads them, so the review is about meaning, not format.
+
+### 2026-12-14 19:08 · Claude · architecture
+With the user's go-ahead, copied the revised proposal, design (D23), both spec deltas and tasks (group 6, 12 tasks open) into `openspec/changes/add-move-propagation-mode/`; `openspec validate --strict` passes in the repository. No code changed; nothing committed. Next: `/openspec-apply-change` for group 6, after `/clear`. Meta: the plan is back ahead of the code; the 20 done tasks describe the first version, group 6 the user's corrected model.
+
+### 2026-12-14 19:12 · User · process
+Asked to write prompt 11, commit and push.
+
+### 2026-12-14 19:12 · Claude · process
+Wrote `docs/prompt-11.md`: `/openspec-apply-change add-move-propagation-mode` for group 6 (tasks 6.1–6.12): what to read (D23, H1c, review 1.3, the journal from 18:15), the user's decisions in their words (a cause is what happens to a cell; FIFO queue; placements first inside a move, for reading), the checks that stop the work (H1c against the reference without re-recording, the interpreter's diff, every move about its cause's value), the Gist update allowed, parked points left out, tasks chained. Committed with the revised change and the journal, and pushed. Meta: the session's state moves into files before `/clear`.
