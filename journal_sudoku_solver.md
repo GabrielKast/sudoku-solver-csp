@@ -26,6 +26,7 @@ Mental log of the solver's creation: what was done, and how it was done, seen fr
 | `specs` | Writing behaviour specifications (OpenSpec spec files) from validated decisions |
 | `tasks` | Planning the implementation work (OpenSpec tasks file): order, size and checks of the tasks |
 | `implementation` | Writing and testing code, task by task (OpenSpec apply) |
+| `review` | The user reviews what was built (outputs, traces, behaviour); recording and sorting the feedback |
 
 ## Entries
 
@@ -1132,3 +1133,51 @@ Asked to commit and push the journal.
 
 ### 2026-12-14 17:56 · Claude · process
 Committed and pushed the journal entries since `9a1dcc4` (the Gist, the status point, this request). Meta: the session's state is in files and on GitHub, ready for the review and a `/clear`.
+
+### 2026-12-14 17:57 · User · process
+Reported having quite a few bugs from the review, and asked how to proceed.
+
+### 2026-12-14 17:57 · Claude · process
+Proposed a way to handle them: collect every report first in one file before fixing anything, sort them, then fix one at a time with a test that fails before the fix, inside the change, which is not archived yet. Waiting for the reports. Meta: the review comes back with defects; the step is organising the feedback before acting on it.
+
+### 2026-12-14 18:15 · User · review
+Review of the move-mode trace of the hard grid in the viewer (screenshot): 1.1 the rows still say "Vague 1…n"; 1.2 steps 1 to 27 (only eliminations) should be one step at the start; 1.3 wave 31 makes no sense: eliminations before the assign, and they eliminate 6, 9 and 1 while a 5 is assigned, as if found after another change; the same for every wave = move.
+
+### 2026-12-14 18:15 · Claude · review
+Recorded the reviews in `docs/review-move-mode.md` with the user's words, an analysis and where each comes from; nothing fixed. Checked by replaying `hard-move.json`: 1.1 comes from the viewer and the format (the trace only has `wave`, and does not name its mode). 1.2 is what the design asked for (the givens' moves one per wave, scenario "One given at a time", H3). 1.3: the user is right that the eliminations are about another value. The move of L6C3 (one candidate left, 5) had no 5 to remove, and also held "only place" in block 4 (L4C3 keep only {1}, remove 1 in column 3). Block 4's 1 had been left with one place since wave 19, when L6C3 lost its 1; L6C3 waited as an ordinary cause, became a placement at wave 25 and was taken at wave 31, carrying its old consequence with it. That follows design D17 (a cause is a cell read with its current state; recording what happened was set aside) and Q1 (placements first). The order of the lines is the trace's (row by row). Options listed for the user to decide. Meta: the user's reading of the output found a gap between the design ("a move is one cause and its consequences") and the user's own model of a move; the tests could not see it, since they test the design.
+
+### 2026-12-14 18:19 · User · process
+Asked again for the addresses of the two traces in the Gist and the path of the journal.
+
+### 2026-12-14 18:19 · Claude · process
+Gave the Gist page, the two viewer links and the journal's path. Meta: a pointer request during the review.
+
+### 2026-12-14 18:24 · User · process
+Asked which is the name of the latest version: move by move, or wave mode.
+
+### 2026-12-14 18:24 · Claude · process
+Answered: there is one version of the solver with both modes; move by move is the new one, wave mode is the original and stays the default. Meta: vocabulary check, version versus mode.
+
+### 2026-12-14 18:25 · User · review
+Chose to start with review 1.3, "what is a move", focusing on move mode.
+
+### 2026-12-14 18:25 · Claude · domain-understanding
+Opened the discussion: today a cause is a cell read with its current state, so one move can carry an old consequence (wave 31: "L6C3 is 5" also carries "L6C3 lost the 1", from wave 19). Put the question in the user's words: is a cause a cell, or something that happened to a cell ("L6C3 is 5", "L6C3 lost the 1")? Noted that the cell already knows what it lost when it answers a wave, so the announcement could say it without keeping the grid [Deduction]. Two sub-questions asked. No file changed. Meta: back to the domain model, from a defect found in the output.
+
+### 2026-12-14 18:29 · User · domain-understanding
+Decided: "A cause is what happens to a cell! Either a constraint not followed, or a message back from a cell that has just mutated, changed."
+
+### 2026-12-14 18:29 · Claude · domain-understanding
+Recorded the decision in `docs/review-move-mode.md` (1.3): a cause is an event, not a cell; this reverses D17's choice. Asked what "a constraint not followed" means, with candidate readings, and asked again the open sub-question (several values lost in one wave). Meta: the user's definition replaces the design's; one of its two kinds is not yet understood by Claude, so it is asked rather than guessed.
+
+### 2026-12-14 18:38 · User · domain-understanding
+Parked "a constraint not followed" ("another subject, keep it in mind"). On L4C3 losing two values in one wave: surprised; "lost the 4 and the 6" is possible if one candidate is left, but does not see how two candidates can go at once; fixing the meaning of "cause" will help. Asked to fix the cause first, and to come back to both points with a stable version and new JSON traces.
+
+### 2026-12-14 18:38 · Claude · domain-understanding
+Recorded both parked points in `docs/review-move-mode.md` and in Claude's project memory, with one fact for later: L4C3 lost two values at once through "only place" ("keep only {1}"). Proposed the next step: revise the change's design, specs and tasks for "a cause is an event" before any code. Meta: the user sequences the work: fix the definition, ship, look again.
+
+### 2026-12-14 18:39 · User · process
+Asked to write prompt 10, commit and push.
+
+### 2026-12-14 18:39 · Claude · process
+Wrote `docs/prompt-10.md`: `/openspec-update-change add-move-propagation-mode` to revise the change's proposal, design, specs and tasks for "a cause is what happens to a cell" (reverses D17), no code; what the revision must cover (announcement contents, kinds of causes and their moves, queue order, wave mode checked against the reference, new tasks including the cause's step first in the trace and regenerating the Gist); parked points left out; then wait for review. Committed with `docs/review-move-mode.md` and the journal, and pushed. Meta: the session's state moves into files before `/clear`.
