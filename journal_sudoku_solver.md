@@ -1114,3 +1114,21 @@ H3 holds: move mode is slower, 1.1 to 2.1 times the time, with 1.5 to 9 times th
 
 ### 2026-12-14 17:34 · Claude · implementation
 Task 5.4 done: `docs/project-one-pager.md` (the move-by-move mode in plain words: cause, queue of causes, placements first, move, the two modes, three cell states, "fix", calm as an empty queue; glossary rows for "fix", fixed / one candidate left, cause, move, propagation mode; the example table updated with today's steps and one-run times; the demo commands and a summary of the measures; tests counted as runs, 72 + 134; a row in "where we are") and `CLAUDE.md` (project state: the change is built and waits for review; the `--propagation` option of the command; an architecture bullet for D17–D22; the order "fix"). Every command written in both files was run as written and works (a first check stopped early because of two mistakes in Claude's own shell loop, a `grep` that missed "1 test" and a zsh loop that did not split words; rerun command by command). All 20 tasks done; `openspec validate --strict` passes. Meta: the documentation is checked by running it.
+
+### 2026-12-14 17:50 · User · process
+Asked to put `hard-wave.json` and `hard-move.json` in a Gist.
+
+### 2026-12-14 17:50 · Claude · process
+Created a secret Gist (reachable by its address, not listed) with both traces: https://gist.github.com/GabrielKast/38ecee486cccab9b7a7c6f6d6944f3c0. Checked that the raw files are identical to the local ones and served with CORS for the viewer. Meta: the two modes become shareable side by side for the review.
+
+### 2026-12-14 17:56 · User · process
+Asked where things stand.
+
+### 2026-12-14 17:56 · Claude · process
+Summarised: change `add-move-propagation-mode` built (20/20 tasks, pushed), traces of both modes in a Gist, waiting for the user's review in the viewer before archiving; journal entries since the last commit not committed yet. Meta: a status point between building and validating.
+
+### 2026-12-14 17:56 · User · process
+Asked to commit and push the journal.
+
+### 2026-12-14 17:56 · Claude · process
+Committed and pushed the journal entries since `9a1dcc4` (the Gist, the status point, this request). Meta: the session's state is in files and on GitHub, ready for the review and a `/clear`.
