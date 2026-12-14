@@ -1010,3 +1010,9 @@ Asked to commit before clearing the session.
 
 ### 2026-12-14 14:54 · Claude · process
 Committed `docs/prompt-8.md` and the journal, and pushed to GitHub. Meta: the session ends with its state in files, ready for `/clear` and `/openspec-propose`.
+
+### 2026-12-14 14:55 · User · process
+Before clearing, asked whether all this implementation discussion should have happened inside OpenSpec, and whether a second OpenSpec phase now starts to define the specs.
+
+### 2026-12-14 14:55 · Claude · process
+Answered: partly yes. Read the explore skill: `/openspec-explore` is "a stance, not a workflow", with no required output, never writing code; today's discussion was explore in all but name, and it did respect that (no code written). What was missing: the skill's frame (named as exploration from the start) and capture into OpenSpec files; the state went to the journal and `docs/prompt-8.md` instead, which the proposal will turn into artifacts. Yes for the second point: not a phase 2 of the first change (archived) but a new change with its own cycle propose, apply, archive; its specs will be delta specs that modify `wave-propagation` (calm, cells no longer solving themselves, the "fix" order) and may add a spec for propagation modes; archiving merges them into `openspec/specs/`. Meta: the user notices the discussion slipped out of the method's frame; a point for the talk (exploration starts as a chat before anyone names it).
