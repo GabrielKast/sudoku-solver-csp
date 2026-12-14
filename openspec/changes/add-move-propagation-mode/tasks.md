@@ -30,14 +30,14 @@ The user settled Q1–Q6 of `design.md` on 2026-12-14 (Q1: placements first; Q2�
 
 ## 4. The tree of attempts in both modes (follows Q5)
 
-- [ ] 4.1 Check the deduction of D21: at calm no cell is left with one candidate and not fixed, so copies hold only "several candidates" and "fixed" cells. Serves: design D21. Check: a test asserts it on every calm grid of the hard and diabolical grids, in both modes.
+- [x] 4.1 Check the deduction of D21: at calm no cell is left with one candidate and not fixed, so copies hold only "several candidates" and "fixed" cells. Serves: design D21. Check: a test asserts it on every calm grid of the hard and diabolical grids, in both modes.
 
 ## 5. Trace, demo option and measures (follows Q3)
 
-- [ ] 5.1 Check that the viewer schema accepts `eliminateCandidate` with a one-element `candidates`, then show "one candidate left" as such a step and "fix" as `assign` in the next wave. Serves: design Q3 (a). Check: the schema is read and quoted to the user; a trace test on a small case shows the two steps; the four example traces are regenerated and validated against the schema.
-- [ ] 5.2 Option `--propagation move|wave` of `mix sudoku.solve` (default `wave`). Serves: design D22 (user decision 7). Check: `mix sudoku.solve "<hard>" hard-move --propagation move` writes `hard-move.json` and prints the answer, time and counters; the same without the option gives wave mode.
-- [ ] 5.3 Measure both modes on the 84 grids: total waves, attempts and solve time, per level. Serves: design H3. Check: a table in the journal; the user reads it.
-- [ ] 5.4 Update `docs/project-one-pager.md` (glossary: cause, move, queue of causes, fix, propagation mode) and the architecture section of `CLAUDE.md` (D17–D22, the option, the demo command). Serves: `CLAUDE.md` working rules. Check: the commands written there run as written.
+- [x] 5.1 Check that the viewer schema accepts `eliminateCandidate` with a one-element `candidates`, then show "one candidate left" as such a step and "fix" as `assign` in the next wave. Serves: design Q3 (a). Check: the schema is read and quoted to the user; a trace test on a small case shows the two steps; the four example traces are regenerated and validated against the schema.
+- [x] 5.2 Option `--propagation move|wave` of `mix sudoku.solve` (default `wave`). Serves: design D22 (user decision 7). Check: `mix sudoku.solve "<hard>" hard-move --propagation move` writes `hard-move.json` and prints the answer, time and counters; the same without the option gives wave mode.
+- [x] 5.3 Measure both modes on the 84 grids: total waves, attempts and solve time, per level. Serves: design H3. Check: a table in the journal; the user reads it.
+- [x] 5.4 Update `docs/project-one-pager.md` (glossary: cause, move, queue of causes, fix, propagation mode) and the architecture section of `CLAUDE.md` (D17–D22, the option, the demo command). Serves: `CLAUDE.md` working rules. Check: the commands written there run as written.
 
 ## Workflow follow-up
 

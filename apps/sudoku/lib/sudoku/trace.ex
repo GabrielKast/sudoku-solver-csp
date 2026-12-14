@@ -170,6 +170,9 @@ defmodule Sudoku.Trace do
 
   # A failed attempt, tried from `view` (its parent's calm grid). Its first
   # grid is the parent's grid with the try placed; its steps start after it.
+  # The engine leaves the tried cell with one candidate and fixes it on the
+  # next move (design D21); the viewer has already placed it with the `try`,
+  # so the picture starts with it placed and that fix gives no step.
   defp branch_step(tree, id, view) do
     {label, grids} = tree.branches[id]
     {{:cell, r, c} = cell, v} = label.tried
@@ -177,7 +180,8 @@ defmodule Sudoku.Trace do
     {inner, view} =
       case grids do
         [first | rest] ->
-          {view, _, steps} = waves(view(first), rest, 0, tree.givens, :start)
+          start = Map.put(view(first), cell, {:value, v})
+          {view, _, steps} = waves(start, rest, 0, tree.givens, :start)
           {steps, view}
 
         [] ->

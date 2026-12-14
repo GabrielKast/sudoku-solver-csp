@@ -8,7 +8,8 @@ defmodule Sudoku.TraceTest do
   # schema and README), sharing no code with Sudoku.Trace. A cell holds
   # {:given, v}, {:value, v} or {:candidates, list}. It fails on what the
   # viewer rejects: a step on a given cell, a candidate step or a try on a
-  # cell holding a digit. A branch is replayed from the grid before it with
+  # cell holding a digit; and on an assign of a cell already holding a digit,
+  # which the solver never means to write. A branch is replayed from the grid before it with
   # its try placed, and changes nothing on its line.
   defp replay(%{puzzle: puzzle, steps: steps}) do
     start =
@@ -36,8 +37,7 @@ defmodule Sudoku.TraceTest do
           cell = {step.row, step.col}
           refute match?({:given, _}, grid[cell]), "step on a given cell: #{inspect(step)}"
 
-          if type != "assign",
-            do: assert(match?({:candidates, _}, grid[cell]), "candidate step on a digit")
+          assert match?({:candidates, _}, grid[cell]), "#{type} on a digit: #{inspect(step)}"
 
           case type do
             "assign" -> Map.put(grid, cell, {:value, step.value})
@@ -176,5 +176,24 @@ defmodule Sudoku.TraceTest do
 
     assert length(branch["steps"]) ==
              length(Enum.find(trace.steps, &(&1[:type] == "branch"))[:steps])
+  end
+
+  test "one candidate left, then fix: two rows, eliminateCandidate down to the value, then assign",
+       %{grid1: grid1, propagation: propagation} do
+    {{:solution, _, %{attempts: 0}}, trace} = Trace.solve(grid1.puzzle, propagation: propagation)
+    steps = all_steps(trace.steps)
+    assigns = for s <- steps, s[:type] == "assign", do: s
+    assert assigns != []
+
+    for a <- assigns do
+      down_to_value =
+        Enum.find(steps, fn s ->
+          s[:type] == "eliminateCandidate" and s[:row] == a[:row] and s[:col] == a[:col] and
+            s[:candidates] == [a[:value]]
+        end)
+
+      assert down_to_value, "no eliminateCandidate to [#{a[:value]}] before #{inspect(a)}"
+      assert down_to_value[:wave] < a[:wave]
+    end
   end
 end

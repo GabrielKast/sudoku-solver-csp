@@ -1082,3 +1082,35 @@ Tasks 3.1–3.4 done: move mode and the switch. `CSP.Propagation` is a behaviour
 
 ### 2026-12-14 16:01 · Claude · implementation
 Task 3.5 done: every test module that solves runs once per mode (ExUnit `parameterize`, Elixir 1.19): labels, receiver process, solver (A, B, C "no solution" in both modes), branch, compare rules, corpus (84 grids with the independent checker), history (candidates only shrink), search limit, search process, search stop, solve, trace. Wave-only on purpose: `reference_test` (exact paths) and `propagation_test` (each test names its mode). New test: the 84 grids solved in both modes give the same answer and the same solution, checked by the independent validator. Attempts and dropped are the same in both modes on every test run, as expected from Apt's theorem (same grid at calm whatever the order, so the same choices) [Deduction, observed]. Whole suite: 72 + 128 test runs pass, about 21 s. One pre-existing test (`cell_attachment_test`, a cell stops with its receiver) failed once under load with the default 100 ms wait; given a 2 s wait like the other process tests, reported. Meta: "the implementation changes, everything else keeps working" becomes literal: the same tests, run against two implementations.
+
+### 2026-12-14 16:01 · Claude · implementation
+Task 4.1 done: `calm_test.exs` checks D21's deduction on real solves of the hard and diabolical grids, in both modes: every grid at calm (the last grid of a branch from which an attempt was started) holds only cells with several candidates and fixed cells, never a cell left with one candidate. 4 test runs pass. Meta: a deduction of the design turned into a check on real data.
+
+### 2026-12-14 16:03 · Claude · implementation
+Task 4.1's check committed with group 5's work. Task 5.1 done. Read the viewer schema (the published file, identical to the viewer's local `public/schema/trace.schema.json`): `candidateList` is "Candidate digits, without duplicates. May be empty.", `maxItems` 9, no `minItems`, so an `eliminateCandidate` with one candidate is accepted. The trace already showed "one candidate left" as `eliminateCandidate` down to `[v]` and "fix" as `assign` in a later wave (the trace reads the cell state; no change was needed for that). Found and fixed a defect: inside a failed attempt, the tried cell got a second `assign` in wave 1, duplicating the `try` (the engine fixes the tried cell one move after "keep only"); the branch's picture now starts with the try placed. The independent replayer of the trace tests did not catch it because it accepted an `assign` on a cell holding a digit; it now rejects it, and fails on the old code (checked by undoing the fix). New test: every `assign` of the easy grid follows an `eliminateCandidate` down to that value. The four example traces were regenerated (`mix sudoku.solve`, as in `CLAUDE.md`) and validated with jsonschema against the published schema: valid; the validator rejects a duplicated candidate. Meta: the format promise was checked on the consumer's contract, and a hole in our own test oracle was found by looking at real output rather than at test results.
+
+### 2026-12-14 17:32 · Claude · implementation
+Task 5.2 done: `mix sudoku.solve "<81 characters>" [name] [--propagation wave|move]`, default `wave`; prints the mode with the answer; an unknown mode is refused with the usage. On the hard grid: wave 33 waves, 213 steps on the main line; move 120 waves, 452 steps; same 4 attempts, 2 dropped. `hard-wave.json` is byte for byte `hard.json` (default is wave mode); `hard-move.json` is valid against the published schema.
+
+### 2026-12-14 17:32 · Claude · implementation
+Task 5.3 done: both modes measured on the 84 grids (one solve at a time, each timed three times, median kept; machine of the user, `MIX_ENV=test`). Per level, sums over the grids except the median and max columns:
+
+| Level (file) | Mode | Grids | Total waves | Attempts | Dropped | Time total (ms) | Median (ms) | Max (ms) |
+|---|---|---|---|---|---|---|---|---|
+| easy | wave | 20 | 194 | 0 | 0 | 546 | 27 | 39 |
+| easy | move | 20 | 1730 | 0 | 0 | 1132 | 53 | 91 |
+| medium | wave | 20 | 307 | 12 | 4 | 663 | 31 | 65 |
+| medium | move | 20 | 1801 | 12 | 4 | 1183 | 55 | 86 |
+| hard | wave | 20 | 574 | 84 | 41 | 1230 | 43 | 327 |
+| hard | move | 20 | 2217 | 84 | 41 | 1884 | 78 | 360 |
+| diabolical | wave | 20 | 607 | 94 | 45 | 1362 | 59 | 184 |
+| diabolical | move | 20 | 2181 | 94 | 45 | 1954 | 97 | 211 |
+| Norvig | wave | 2 | 603 | 147 | 141 | 1260 | 1236 | 1236 |
+| Norvig | move | 2 | 914 | 147 | 141 | 1388 | 1331 | 1331 |
+| derived (no solution) | wave | 1 | 1 | 0 | 1 | 10 | 10 | 10 |
+| derived (no solution) | move | 1 | 1 | 0 | 1 | 9 | 9 | 9 |
+
+H3 holds: move mode is slower, 1.1 to 2.1 times the time, with 1.5 to 9 times the waves; attempts and dropped are identical in every row. Observation, not explained: the time grows much less than the number of waves (easy: 9 times the waves, 2 times the time) [Hypothesis: a move's wave is cheaper to interpret, one cause instead of many; not measured]. The malformed grid (model error) is left out. Meta: a hypothesis of the design checked by a measure on a reproducible corpus, with its limits written next to it.
+
+### 2026-12-14 17:34 · Claude · implementation
+Task 5.4 done: `docs/project-one-pager.md` (the move-by-move mode in plain words: cause, queue of causes, placements first, move, the two modes, three cell states, "fix", calm as an empty queue; glossary rows for "fix", fixed / one candidate left, cause, move, propagation mode; the example table updated with today's steps and one-run times; the demo commands and a summary of the measures; tests counted as runs, 72 + 134; a row in "where we are") and `CLAUDE.md` (project state: the change is built and waits for review; the `--propagation` option of the command; an architecture bullet for D17–D22; the order "fix"). Every command written in both files was run as written and works (a first check stopped early because of two mistakes in Claude's own shell loop, a `grep` that missed "1 test" and a zsh loop that did not split words; rerun command by command). All 20 tasks done; `openspec validate --strict` passes. Meta: the documentation is checked by running it.

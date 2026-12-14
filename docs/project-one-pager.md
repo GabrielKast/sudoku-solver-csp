@@ -26,7 +26,16 @@ Decided on 2026-12-11, refined while coding on 2026-12-13 (details in `openspec/
 - The rule for choosing which cell to try is kept in one replaceable place, so other rules can be compared later.
 - There are two kinds of rules (D16, decided while coding): "no value twice", and "each of these values exactly once", which the rule states with its values (a Sudoku row: 1 to 9 exactly once). Only the second one allows "only place" (if the 7 fits in a single cell of the row, it goes there), because only then must every value appear.
 
-## What runs today (2026-12-13)
+Added on 2026-12-14 (change `add-move-propagation-mode`, decisions D17–D22): a second way to propagate, **move by move**, next to the waves.
+
+- A **cause** is a cell that changed and whose consequences have not been sent yet ("L3C4 is 5", "L3C2 lost the 5"). Causes wait in a **queue of causes**, just before the interpreter. **Placements** (cells fixed or left with one candidate) wait before the other causes.
+- A **move** is one cause and its consequences: "L3C4 is 5, so remove the 5 from its row, column and block", only where a neighbour still has the 5.
+- Two **propagation modes** take causes from the same queue: **wave mode** takes all of them at once (the waves of before), **move mode** takes one, so each wave is one move and the viewer shows one row per move.
+- A cell has three states: several candidates, **one candidate left** (it only says so), and **fixed**. Only the new order **"fix"** fixes a cell: "L6C3: fix 5", sent with the removals of the 5 in the same move. Givens start fixed.
+- **Calm** now means: the queue of causes is empty.
+- Both modes give the same answers; move mode needs more waves and more time.
+
+## What runs today (2026-12-14)
 
 - `Sudoku.solve("003020600900…")` solves a grid written on one line, with `.` or `0` for an empty cell. The engine underneath knows nothing about Sudoku: the same parts solve a tiny made-up problem with three cells A, B and C.
 - Each cell is a small program of its own. A branch is a receiver and its cells; when a branch is dropped, its cells stop with it. After the answer, nothing is left running.
@@ -48,23 +57,36 @@ Decided on 2026-12-11, refined while coding on 2026-12-13 (details in `openspec/
   mix sudoku.solve "083020090000800100029300008000098700070000060006740000300006980002005000010030540" diabolical
   ```
 
-  | Level | Attempts (failed) | Main line | All steps, variations included | Time of the solve (3 runs) |
+  | Level | Attempts (failed) | Main line | All steps, variations included | Time of the solve (one run) |
   |---|---|---|---|---|
-  | easy | 0 (0) | 132 steps | 132 steps | 0.057 to 0.094 s |
-  | medium | 1 (0) | 138 steps | 138 steps | 0.071 to 0.090 s |
-  | hard | 4 (2) | 157 steps | 245 steps | 0.132 to 0.232 s |
-  | diabolical | 4 (2) | 152 steps | 287 steps | 0.118 to 0.174 s |
+  | easy | 0 (0) | 178 steps | 178 steps | 0.118 s |
+  | medium | 1 (0) | 193 steps | 193 steps | 0.109 s |
+  | hard | 4 (2) | 213 steps | 347 steps | 0.160 s |
+  | diabolical | 4 (2) | 210 steps | 391 steps | 0.142 s |
 
-  The command prints the time of the solve itself in seconds.milliseconds (building the file is not counted). Times vary from one run to the next and depend on the machine; Norvig's hard grid takes about 2.3 s.
+  (Numbers of 2026-12-14, wave mode. There are more steps than before because a cell now shows "one candidate left" as one row and "fixed" as the next.) The command prints the time of the solve itself in seconds.milliseconds (building the file is not counted). Times vary from one run to the next and depend on the machine.
 
-- 125 automated tests pass (`mix test`): 49 for the engine, 76 for Sudoku.
+- `--propagation move` gives the same grid in move mode, to compare both side by side in the viewer:
+
+  ```
+  mix sudoku.solve "080200400570000100002300000820090005000715000700020041000006700003000018007009050" hard-wave
+  mix sudoku.solve "080200400570000100002300000820090005000715000700020041000006700003000018007009050" hard-move --propagation move
+  ```
+
+  On the hard grid: 33 waves in wave mode, 120 in move mode, the same 4 attempts. On the 84 grids, move mode takes 1.1 to 2.1 times as long and 1.5 to 9 times as many waves, with exactly the same attempts (table in the journal, 2026-12-14).
+
+- All automated tests pass (`mix test`): 72 runs for the engine, 134 for Sudoku. Every test that solves runs twice, once per propagation mode.
 
 ## Your words and the code's names
 
 | Your word | Name in the code |
 |---|---|
 | cell | `CSP.Cell` (its state: `CSP.CellState`) |
-| order ("remove", "keep only") | `CSP.Order` (`:remove`, `:keep_only`) |
+| order ("remove", "keep only", "fix") | `CSP.Order` (`:remove`, `:keep_only`, `:fix`) |
+| fixed / one candidate left | `CSP.CellState.fixed?` / `CSP.CellState.one_left?` |
+| cause, queue of causes | `CSP.Causes` |
+| move | the orders the interpreter gives for one cause (`CSP.Interpreter.run/4`) |
+| propagation mode (wave, move) | `CSP.Propagation` (`CSP.Propagation.Wave`, `CSP.Propagation.Move`), option `propagation: :wave \| :move` |
 | announcement | `CSP.Event` |
 | addresser | `CSP.Router` |
 | receiver | `CSP.Receiver` |
@@ -93,7 +115,7 @@ Decided on 2026-12-11, refined while coding on 2026-12-13 (details in `openspec/
 - Conversation in French, all written documents in English.
 - Every step is logged in `journal_sudoku_solver.md`.
 
-## Where we are (2026-12-13)
+## Where we are (2026-12-14)
 
 | Step | Status |
 |---|---|
@@ -108,5 +130,6 @@ Decided on 2026-12-11, refined while coding on 2026-12-13 (details in `openspec/
 | Build the first engine in Elixir, one group of tasks at a time, with tests (44 tasks; on the way, decision D16 on the two kinds of rules) | Done |
 | Archive the change; the specs become the project's reference (`openspec/specs/`) | Done |
 | Fix the brief and `CLAUDE.md`, which still said cells should *not* be processes: three passages of the brief rewritten in place (in English), and the "not yet decided" section of `CLAUDE.md` replaced by what was decided and built | Done |
-| Compare engines, measure on a set of puzzles, try a second puzzle type | Later, outside the first change |
+| Second propagation mode, move by move (change `add-move-propagation-mode`, D17–D22): queue of causes, cells fixed by the order "fix", wave and move modes, same answers on the 84 grids, measured | Built, waiting for your review before archiving |
+| Compare engines, measure on a set of puzzles, try a second puzzle type | Later |
 | Prepare the talk | Later |

@@ -5,7 +5,7 @@ defmodule Mix.Tasks.Sudoku.Solve do
   Solves a Sudoku grid written as one line and writes one trace for the
   Sudoku Replay Viewer (format 1.3, see `Sudoku.Trace`):
 
-      mix sudoku.solve "<81 characters>" [name]
+      mix sudoku.solve "<81 characters>" [name] [--propagation wave|move]
 
   `<name>.json` holds the main line (the path to the solution) and every
   failed attempt as a variation (`branch` step) where it was tried.
@@ -14,27 +14,44 @@ defmodule Mix.Tasks.Sudoku.Solve do
   value, `.` or `0` an empty cell. Prints the answer, the time the solve
   took (seconds.milliseconds, building the trace not counted), the
   counters, and the size of the trace.
+
+  `--propagation` chooses the propagation mode (design D22): `wave` (the
+  default) or `move` (one cause and its consequences per wave, so one row
+  per move in the viewer). The same grid in both modes:
+
+      mix sudoku.solve "<hard>" hard-wave
+      mix sudoku.solve "<hard>" hard-move --propagation move
   """
 
   use Mix.Task
 
   @impl true
   def run(args) do
+    usage = ~s(usage: mix sudoku.solve "<81 characters>" [name] [--propagation wave|move])
+    {opts, positional} = OptionParser.parse!(args, strict: [propagation: :string])
+
     {line, name} =
-      case args do
+      case positional do
         [line] -> {line, "trace"}
         [line, name] -> {line, name}
-        _ -> Mix.raise(~s(usage: mix sudoku.solve "<81 characters>" [name]))
+        _ -> Mix.raise(usage)
+      end
+
+    propagation =
+      case Keyword.get(opts, :propagation, "wave") do
+        "wave" -> :wave
+        "move" -> :move
+        other -> Mix.raise("unknown propagation mode #{inspect(other)}; " <> usage)
       end
 
     Mix.Task.run("app.start")
 
-    case Sudoku.Trace.timed_solve(line) do
+    case Sudoku.Trace.timed_solve(line, propagation: propagation) do
       {{:model_error, problems}, nil, _} ->
         Mix.raise("model error: #{inspect(problems)}")
 
       {answer, trace, microseconds} ->
-        Mix.shell().info("answer: #{elem(answer, 0)}")
+        Mix.shell().info("answer: #{elem(answer, 0)} (propagation: #{propagation})")
         Mix.shell().info("time: #{seconds(microseconds)} s (the solve only)")
         counters = elem(answer, tuple_size(answer) - 1)
 
