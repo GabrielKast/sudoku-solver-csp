@@ -1016,3 +1016,30 @@ Before clearing, asked whether all this implementation discussion should have ha
 
 ### 2026-12-14 14:55 · Claude · process
 Answered: partly yes. Read the explore skill: `/openspec-explore` is "a stance, not a workflow", with no required output, never writing code; today's discussion was explore in all but name, and it did respect that (no code written). What was missing: the skill's frame (named as exploration from the start) and capture into OpenSpec files; the state went to the journal and `docs/prompt-8.md` instead, which the proposal will turn into artifacts. Yes for the second point: not a phase 2 of the first change (archived) but a new change with its own cycle propose, apply, archive; its specs will be delta specs that modify `wave-propagation` (calm, cells no longer solving themselves, the "fix" order) and may add a spec for propagation modes; archiving merges them into `openspec/specs/`. Meta: the user notices the discussion slipped out of the method's frame; a point for the talk (exploration starts as a chat before anyone names it).
+
+### 2026-12-14 14:56 · Claude · process
+After `/clear`, read `docs/prompt-8.md` at the user's request and summed it up without starting the proposal. Meta: a fresh session reloads its state from a file, and waits for the go before acting.
+
+### 2026-12-14 15:03 · User · specs
+Ran `/openspec-propose` with `docs/prompt-8.md`: propose a change adding a second propagation mode, "move by move", next to today's wave mode; propose only, then stop for review.
+
+### 2026-12-14 15:03 · Claude · specs
+Created the change `openspec/changes/add-move-propagation-mode/` after reading the journal of 14:08–14:52, both specs, the archived design, the literature review (§2.1, §2.3, §2.5, §2.13) and the code (receiver, interpreter, cell, cell state, order, trace, mix task). Proposal: queue of causes before the interpreter, wave mode (take all) and move mode (take one), atomic moves, cells fixed only by the new order "fix" (three states), duplicates settled from the grid, givens fixed, a `propagation:` option; out of scope: tuples, trace format, parallelism, speed. Design D17–D22, three hypotheses with how each is checked (H1 split into H1a "queue alone, same grids" and H1b "after decisions 3–5, same answers"), six open questions with options and a proposed answer. Found a conflict to settle: with only the givens in the starting queue (decision 6), the generic problem A, B, C (no given) no longer finds C by "only place" in the waves; proposed to put every other cell after the givens (Q6). Specs: new `propagation-modes`; delta of `wave-propagation` (two requirements removed and re-added under new names, because the validator keeps scenario names and the old ones said "solved"). Tasks: 5 groups, the queue first as a pure refactor checked against a recorded reference. `openspec validate --strict` passes. No code. Meta: the user's design, worked out in conversation, becomes a contract; reading the specs against it surfaced a conflict between a user decision and an existing generic scenario.
+
+### 2026-12-14 15:25 · User · specs
+Reviewed the proposal: Q1, placements first; everything else OK (Q2–Q6 as proposed, including the starting queue "givens first, then every other cell").
+
+### 2026-12-14 15:25 · Claude · specs
+Recorded the answers. Spec `propagation-modes`: the queue keeps placements (cells fixed or left with one candidate) before every other cause, first in first out within each kind, and a waiting cell that becomes a placement moves forward; four scenarios for the queue, one more for move mode ("a placement is taken before a waiting removal"). Design: D17 gains the rule, D20 and D21 marked as the user's, the open questions turned into "settled at review". Tasks 1.2 and 3.1 checks updated. `openspec validate --strict` passes. No code. Meta: the review settles the open choices in one turn; the user's earlier wish ("placements first, then plain removals") becomes the queue's order.
+
+### 2026-12-14 15:28 · User · process
+Asked whether a prompt should be prepared for the next step.
+
+### 2026-12-14 15:28 · Claude · process
+Wrote `docs/prompt-9.md` in the style of `prompt-6.md`: apply group 1 of `add-move-propagation-mode` only (the queue in wave mode), record today's behaviour first (task 1.1), stop and show the differences if the reference is not matched (H1a), show the interpreter's diff (H2), leave cells and "fix" to group 2, one task at a time, then wait. Not committed. Meta: the session's state moves into a file before `/clear`, as in every previous step; the user had to remind Claude of the project's own habit.
+
+### 2026-12-14 15:28 · User · process
+Asked to commit before clearing the session.
+
+### 2026-12-14 15:28 · Claude · process
+Committed the change `add-move-propagation-mode` (proposal, specs, design, tasks), `docs/prompt-9.md` and the journal, and pushed to GitHub. Meta: the session ends with its state in files, ready for `/clear` and `/openspec-apply-change`.
