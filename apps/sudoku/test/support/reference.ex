@@ -12,8 +12,13 @@ defmodule Sudoku.Reference do
     recorded by the history, wave by wave, for every branch of the tree.
 
   A grid is written as 9 lines of 9 cells. A cell is its value after `=`
-  when solved, `-` when it has no candidate left, otherwise its candidates;
-  a `*` marks a cell that changed in that wave.
+  when fixed, `-` when it has no candidate left, otherwise its candidates
+  (a single digit is a cell left with one candidate, not fixed); a `*`
+  marks a cell that changed in that wave.
+
+  History: first recorded at task 1.1 and matched exactly after group 1
+  (H1a, commit 28db5ce); recorded again after group 2, whose answers and
+  solutions matched the first recording (H1b) while the waves changed.
   """
 
   alias CSP.{CellState, History, Store}
@@ -88,7 +93,7 @@ defmodule Sudoku.Reference do
 
   defp cell_text(%CellState{} = state) do
     cond do
-      CellState.solved?(state) -> "=#{state.value}"
+      CellState.fixed?(state) -> "=#{state.value}"
       CellState.empty?(state) -> "-"
       true -> state.candidates |> Enum.sort() |> Enum.join()
     end

@@ -13,17 +13,17 @@ defmodule CSP.ReceiverCountTest do
 
     assert Receiver.count(events, 81) == :wait
 
-    events = Map.put(events, last, event(last, true, CellState.solved(4)))
+    events = Map.put(events, last, event(last, true, CellState.fixed(4)))
     assert {:complete, %Store{} = grid} = Receiver.count(events, 81)
     assert map_size(grid.cells) == 81
-    assert Store.cell(grid, last) == CellState.solved(4)
+    assert Store.cell(grid, last) == CellState.fixed(4)
     assert grid.changed == MapSet.new([last])
   end
 
   test "the announcements of A, B, C in another order give the same grid" do
     a = event("A", false, CellState.new([1, 2]))
     b = event("B", false, CellState.new([1, 2]))
-    c = event("C", true, CellState.solved(3))
+    c = event("C", true, CellState.fixed(3))
 
     complete = fn list -> Receiver.count(Enum.into(list, %{}, &{&1.cell, &1}), 3) end
 

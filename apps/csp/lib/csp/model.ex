@@ -57,14 +57,14 @@ defmodule CSP.Model do
 
   @doc """
   The starting state of every cell, in the cells' order: a cell with a
-  starting value is solved with it; any other cell has its starting
+  starting value is fixed with it; any other cell has its starting
   candidates.
   """
   @spec starting_states(t()) :: [{cell(), CSP.CellState.t()}]
   def starting_states(%__MODULE__{} = model) do
     for cell <- model.cells do
       case Map.fetch(model.starting_values, cell) do
-        {:ok, value} -> {cell, CSP.CellState.solved(value)}
+        {:ok, value} -> {cell, CSP.CellState.fixed(value)}
         :error -> {cell, CSP.CellState.new(candidates(model, cell))}
       end
     end

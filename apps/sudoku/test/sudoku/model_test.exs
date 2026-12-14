@@ -27,4 +27,15 @@ defmodule Sudoku.ModelTest do
     assert Enum.sort([{:cell, 3, 4}, {:cell, 1, 9}, {:cell, 3, 1}]) ==
              [{:cell, 1, 9}, {:cell, 3, 1}, {:cell, 3, 4}]
   end
+
+  test "a given starts fixed: 1.2 given with 8 in the hard grid" do
+    {:ok, model} =
+      Sudoku.Text.read(
+        "080200400570000100002300000820090005000715000700020041000006700003000018007009050"
+      )
+
+    states = Map.new(CSP.Model.starting_states(model))
+    assert states[{:cell, 1, 2}] == CSP.CellState.fixed(8)
+    refute CSP.CellState.fixed?(states[{:cell, 1, 1}])
+  end
 end

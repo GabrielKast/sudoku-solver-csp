@@ -37,7 +37,7 @@ defmodule CSP.InterpreterTest do
     rule = Rule.new("A B C", :all_different, ["A", "B", "C"])
 
     states = %{
-      "A" => CellState.solved(1),
+      "A" => CellState.fixed(1),
       "B" => CellState.new([1, 2]),
       "C" => CellState.new([1, 3])
     }

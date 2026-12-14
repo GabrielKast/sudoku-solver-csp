@@ -10,7 +10,7 @@ defmodule Sudoku.InterpreterPureTest do
 
     states =
       Map.new(Model.starting_values(model), fn {cell, value} ->
-        {cell, CellState.solved(value)}
+        {cell, CellState.fixed(value)}
       end)
 
     grid = store(states, Model.cells(model))

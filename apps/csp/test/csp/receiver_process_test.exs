@@ -41,7 +41,7 @@ defmodule CSP.ReceiverProcessTest do
   test "A, B, C -> calm, C solved with 3, A and B still {1, 2}" do
     {:ok, receiver} = Receiver.start_link(@abc, rules: [@abc_rule])
     assert_receive {:outcome, ^receiver, :calm, grid, waves}
-    assert CSP.Store.cell(grid, "C") == CellState.solved(3)
+    assert CSP.Store.cell(grid, "C") == CellState.fixed(3)
     assert CSP.Store.cell(grid, "A") == CellState.new([1, 2])
     assert CSP.Store.cell(grid, "B") == CellState.new([1, 2])
     # Wave 1 reads; wave 2 carries "C: keep only {3}"; C changed and is solved,

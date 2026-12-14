@@ -7,7 +7,7 @@ defmodule Sudoku.HeuristicTest do
   # Every cell open with {1, ..., 9} unless given; `solved` cells solved with 1
   # (validity does not matter to the choice rule).
   defp grid(open, solved) do
-    store(Map.merge(open, Map.new(solved, &{&1, CellState.solved(1)})))
+    store(Map.merge(open, Map.new(solved, &{&1, CellState.fixed(1)})))
   end
 
   # `n` cells seen by `a` but not by `b` (nor `b` itself).
@@ -56,7 +56,7 @@ defmodule Sudoku.HeuristicTest do
   end
 
   test "every cell solved -> no cell to try" do
-    grid = store(Map.new(Sudoku.cells(), &{&1, CellState.solved(1)}))
+    grid = store(Map.new(Sudoku.cells(), &{&1, CellState.fixed(1)}))
     assert choose(grid) == nil
   end
 end

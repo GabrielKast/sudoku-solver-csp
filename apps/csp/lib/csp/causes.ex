@@ -52,7 +52,7 @@ defmodule CSP.Causes do
 
   # A cell fixed, or left with one candidate.
   defp placement?(%CellState{} = state),
-    do: CellState.solved?(state) or MapSet.size(state.candidates) == 1
+    do: CellState.fixed?(state) or MapSet.size(state.candidates) == 1
 
   @doc "Every waiting cause, in order, and the empty queue."
   @spec take_all(t()) :: {[term()], t()}

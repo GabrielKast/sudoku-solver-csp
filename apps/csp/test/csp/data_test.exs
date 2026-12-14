@@ -17,23 +17,26 @@ defmodule CSP.DataTest do
     assert order.target == {:cell, {:cell, 3, 2}}
   end
 
-  test "cell states: open, solved, empty" do
+  test "cell states: several candidates, one left, fixed, empty" do
     open = CellState.new([1, 2])
-    refute CellState.solved?(open)
+    refute CellState.fixed?(open)
     assert open.candidates == MapSet.new([1, 2])
 
-    assert CellState.new([3]) == CellState.solved(3)
-    assert CellState.solved?(CellState.solved(3)) and CellState.solved(3).value == 3
+    one_left = CellState.new([3])
+    assert CellState.one_left?(one_left)
+    refute CellState.fixed?(one_left)
+    refute CellState.one_left?(CellState.fixed(3))
+    assert CellState.fixed?(CellState.fixed(3)) and CellState.fixed(3).value == 3
 
     empty = CellState.new([])
-    refute CellState.solved?(empty)
+    refute CellState.fixed?(empty)
     assert CellState.empty?(empty)
   end
 
   test "a grid of A, B, C with the cells that changed" do
     store =
       Store.new(
-        %{"A" => CellState.new([1, 2]), "B" => CellState.new([1, 2]), "C" => CellState.solved(3)},
+        %{"A" => CellState.new([1, 2]), "B" => CellState.new([1, 2]), "C" => CellState.fixed(3)},
         ["C"]
       )
 

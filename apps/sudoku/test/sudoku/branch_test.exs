@@ -38,7 +38,7 @@ defmodule Sudoku.BranchTest do
     assert every_rule_holds?(grid, model)
 
     assert Enum.all?(Model.starting_values(model), fn {cell, v} ->
-             Store.cell(grid, cell) == CellState.solved(v)
+             Store.cell(grid, cell) == CellState.fixed(v)
            end)
 
     assert waves > 1
@@ -69,7 +69,9 @@ defmodule Sudoku.BranchTest do
       )
 
     assert_receive {:grid, ^attempt, 1, first}, 5_000
-    assert Store.cell(first, cell) == CellState.solved(value)
+    # "keep only" leaves the tried cell with one candidate, not fixed; the
+    # next move fixes it (design D21).
+    assert Store.cell(first, cell) == CellState.new([value])
     assert_receive {:outcome, ^attempt, outcome, _grid, _waves}, 5_000
     assert outcome in [:calm, :invalid, :solved]
   end

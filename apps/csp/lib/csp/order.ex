@@ -1,10 +1,12 @@
 defmodule CSP.Order do
   @moduledoc """
-  An order: a message sent to cells (design D3). Two kinds, both carrying a
-  set of candidates and both only ever taking candidates away:
+  An order: a message sent to cells (design D3, D19). Three kinds, all
+  carrying a set of candidates and all only ever taking candidates away:
 
   - `:remove` — these candidates are impossible;
-  - `:keep_only` — these are the only possible candidates.
+  - `:keep_only` — these are the only possible candidates;
+  - `:fix` — this one value is the cell's, and the cell is fixed with it
+    (always aimed at one cell).
 
   An order is aimed either at groups, with cells as exceptions
   (`{:groups, groups, except}`, e.g. "remove {7} in row 3, column 4 and
@@ -16,7 +18,7 @@ defmodule CSP.Order do
   @enforce_keys [:action, :values, :target]
   defstruct [:action, :values, :target]
 
-  @type action :: :remove | :keep_only
+  @type action :: :remove | :keep_only | :fix
   @type target :: {:groups, [term()], [term()]} | {:cell, term()}
   @type t :: %__MODULE__{action: action(), values: MapSet.t(), target: target()}
 
@@ -35,4 +37,9 @@ defmodule CSP.Order do
   @doc "\"cell: keep only {values}\"."
   @spec keep_only(term(), Enumerable.t()) :: t()
   def keep_only(cell, values), do: to_cell(cell, :keep_only, values)
+
+  @doc "\"cell: fix value\": keep only that value and be fixed with it (design D19)."
+  @spec fix(term(), term()) :: t()
+  def fix(cell, value),
+    do: %__MODULE__{action: :fix, values: MapSet.new([value]), target: {:cell, cell}}
 end

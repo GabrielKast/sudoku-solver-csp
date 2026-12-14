@@ -15,7 +15,7 @@ defmodule Sudoku.RecheckedTest do
   # Spec wave-propagation, "The interpreter works from the causes it is given"
   # (change add-move-propagation-mode, task 1.3). 3.8 is fixed with 4 and 6.8
   # with 2; both changed in the last wave.
-  @two_changed %{{:cell, 3, 8} => CellState.solved(4), {:cell, 6, 8} => CellState.solved(2)}
+  @two_changed %{{:cell, 3, 8} => CellState.fixed(4), {:cell, 6, 8} => CellState.fixed(2)}
   @five_groups Enum.sort([{:row, 3}, {:row, 6}, {:column, 8}, {:block, 3}, {:block, 6}])
 
   test "two cells changed, both causes -> deduces from both, checks the five groups" do
@@ -63,7 +63,7 @@ defmodule Sudoku.RecheckedTest do
 
   test "a group that was not re-checked is not looked at" do
     # Row 9 holds two 5s, but none of its cells changed: only 3.8's groups are re-checked.
-    states = %{{:cell, 9, 1} => CellState.solved(5), {:cell, 9, 2} => CellState.solved(5)}
+    states = %{{:cell, 9, 1} => CellState.fixed(5), {:cell, 9, 2} => CellState.fixed(5)}
     result = run(store(states, [{:cell, 3, 8}]))
     refute {:row, 9} in result.rechecked
     refute result.verdict == :invalid

@@ -14,8 +14,8 @@ defmodule CSP.Heuristic do
   alias CSP.{Index, Store}
 
   @doc """
-  Chooses a cell among the cells not solved, or returns `nil` when every
-  cell is solved. `cells` is the cells' order, used for the last tie-break.
+  Chooses a cell among the cells not fixed, or returns `nil` when every
+  cell is fixed. `cells` is the cells' order, used for the last tie-break.
   """
   @callback choose(Store.t(), Index.t(), cells :: [term()]) :: term() | nil
 
@@ -30,13 +30,13 @@ defmodule CSP.Heuristic do
 
   @doc false
   # Shared by the rules: the open cells with their position, candidate count
-  # and number of solved cells seen.
+  # and number of fixed cells seen (the "solved" of the rules' names).
   def open_cells(store, index, cells) do
     for {cell, position} <- Enum.with_index(cells),
         state = Store.cell(store, cell),
-        not CSP.CellState.solved?(state) do
+        not CSP.CellState.fixed?(state) do
       seen = Index.seen_by(index, cell)
-      solved_seen = Enum.count(seen, &CSP.CellState.solved?(Store.cell(store, &1)))
+      solved_seen = Enum.count(seen, &CSP.CellState.fixed?(Store.cell(store, &1)))
 
       %{
         cell: cell,

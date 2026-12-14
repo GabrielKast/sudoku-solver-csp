@@ -12,7 +12,7 @@ defmodule Sudoku.VerdictsTest do
   end
 
   test "invalid: 4.1 and 4.6 both solved with 5 during the same wave" do
-    states = %{{:cell, 4, 1} => CellState.solved(5), {:cell, 4, 6} => CellState.solved(5)}
+    states = %{{:cell, 4, 1} => CellState.fixed(5), {:cell, 4, 6} => CellState.fixed(5)}
     assert run(store(states, [{:cell, 4, 1}, {:cell, 4, 6}])).verdict == :invalid
   end
 
@@ -28,7 +28,7 @@ defmodule Sudoku.VerdictsTest do
     states =
       Sudoku.cells()
       |> Enum.zip(String.graphemes(grid1.solution))
-      |> Map.new(fn {cell, digit} -> {cell, CellState.solved(String.to_integer(digit))} end)
+      |> Map.new(fn {cell, digit} -> {cell, CellState.fixed(String.to_integer(digit))} end)
 
     result = run(store(states, Sudoku.cells()))
     assert result.verdict == :solved

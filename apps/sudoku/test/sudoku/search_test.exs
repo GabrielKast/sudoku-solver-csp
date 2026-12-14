@@ -8,7 +8,7 @@ defmodule Sudoku.SearchTest do
   # A calm grid where only the given cells are open (every other cell solved
   # with 1; validity does not matter to the tree's decisions).
   defp calm(open) do
-    solved = Map.new(Sudoku.cells(), &{&1, CellState.solved(1)})
+    solved = Map.new(Sudoku.cells(), &{&1, CellState.fixed(1)})
 
     store(
       Map.merge(solved, Map.new(open, fn {cell, values} -> {cell, CellState.new(values)} end))
