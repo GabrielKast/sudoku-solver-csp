@@ -998,3 +998,15 @@ Asked to commit and push the journal.
 
 ### 2026-12-14 14:52 · Claude · process
 Committed the journal (trace clean-up, the wave-by-wave reading of `hard.json`, and the design of the move-by-move propagation mode: queue of causes before the interpreter, atomic moves, the interpreter fixing results, duplicates settled from the grid) and pushed to GitHub. Meta: routine publication of the raw material, before the OpenSpec proposal.
+
+### 2026-12-14 14:53 · User · process
+Asked whether Claude should prepare a prompt before `/clear` and `/openspec-propose`.
+
+### 2026-12-14 14:53 · Claude · process
+Wrote `docs/prompt-8.md` in the style of the previous prompts: the step (propose a change for a second implementation of the solver with a "move by move" propagation mode, propose only, then stop), what to read (today's journal entries, the specs, the archived design, the literature review sections, the code), the seven points the user decided (goal, queue of causes before the interpreter, atomicity, the interpreter fixes results, duplicates settled from the grid, givens, a parameter to switch modes), the hypotheses to check, and the open questions to leave to the user. Not committed. Meta: the conversation's state is moved into a file before clearing it, as the OpenSpec workflow asks.
+
+### 2026-12-14 14:54 · User · process
+Asked to commit before clearing the session.
+
+### 2026-12-14 14:54 · Claude · process
+Committed `docs/prompt-8.md` and the journal, and pushed to GitHub. Meta: the session ends with its state in files, ready for `/clear` and `/openspec-propose`.
