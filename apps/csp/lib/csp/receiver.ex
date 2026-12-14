@@ -9,10 +9,14 @@ defmodule CSP.Receiver do
   - a process (a GenServer) that starts the cells of its branch, linked to
     it, from a list of cell states, then runs the waves.
 
-  The loop of waves (design D5, D6, D7): the first wave reads the cells'
-  starting states (it carries no order, or the `:first_orders` of an
-  attempt), every cell being counted as changed; then grid -> interpreter -> router -> next wave, until the
-  interpreter says calm, invalid or solved. The receiver then sends
+  The loop of waves (design D5, D6, D7, D17): the first wave reads the
+  cells' starting states (it carries no order, or the `:first_orders` of an
+  attempt), every cell being counted as changed. After each wave, the cells
+  that changed are added to the queue of causes (`CSP.Causes`); every
+  waiting cause is taken (wave mode) and given to the interpreter with the
+  grid; its orders go through the router as the next wave. The waves end
+  when the interpreter says invalid or solved, or calm with no cause left
+  waiting. The receiver then sends
   `{:outcome, receiver, verdict, grid, waves}` to whoever started the branch
   (`waves` counts every wave sent, the first one included), and waits.
 
@@ -25,7 +29,7 @@ defmodule CSP.Receiver do
 
   use GenServer
 
-  alias CSP.{Cell, CellState, Event, Index, Interpreter, Model, Router, Store}
+  alias CSP.{Causes, Cell, CellState, Event, Index, Interpreter, Model, Router, Store}
 
   # Calculation layer
 
@@ -123,6 +127,7 @@ defmodule CSP.Receiver do
       report_to: Keyword.fetch!(opts, :report_to),
       observer: Keyword.get(opts, :observer),
       first_orders: Keyword.get(opts, :first_orders, []),
+      causes: Causes.new(),
       wave: 0,
       events: %{},
       running: true,
@@ -179,16 +184,33 @@ defmodule CSP.Receiver do
     if state.observer, do: send(state.observer, {:grid, self(), state.wave, grid})
     if state.history, do: CSP.History.record(state.history, state.label, state.wave, grid)
 
-    interpretation = Interpreter.run(grid, state.rules, state.index)
+    next_causes(grid, Causes.add(state.causes, Enum.sort(grid.changed), grid), state)
+  end
+
+  # Takes the waiting causes (wave mode: all of them) and runs the
+  # interpreter on them. Causes that give no order send no wave: the next
+  # ones are taken, until the queue is empty (design D17, D18).
+  defp next_causes(grid, causes, state) do
+    {taken, rest} = Causes.take_all(causes)
+    interpretation = Interpreter.run(grid, taken, state.rules, state.index)
 
     case interpretation.verdict do
       :orders ->
-        send_wave(state, Router.label(interpretation.orders, state.index))
+        send_wave(%{state | causes: rest}, Router.label(interpretation.orders, state.index))
+
+      :calm ->
+        if Causes.empty?(rest),
+          do: report(state, :calm, grid),
+          else: next_causes(grid, rest, state)
 
       verdict ->
-        send(state.report_to, {:outcome, self(), verdict, grid, state.wave})
-        %{state | running: false}
+        report(state, verdict, grid)
     end
+  end
+
+  defp report(state, verdict, grid) do
+    send(state.report_to, {:outcome, self(), verdict, grid, state.wave})
+    %{state | running: false}
   end
 
   defp send_wave(state, labelled_orders) do

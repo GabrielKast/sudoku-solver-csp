@@ -1043,3 +1043,33 @@ Asked to commit before clearing the session.
 
 ### 2026-12-14 15:28 · Claude · process
 Committed the change `add-move-propagation-mode` (proposal, specs, design, tasks), `docs/prompt-9.md` and the journal, and pushed to GitHub. Meta: the session ends with its state in files, ready for `/clear` and `/openspec-apply-change`.
+
+### 2026-12-14 15:29 · User · process
+After `/clear`, asked Claude to read the latest `docs/prompt*` file (number 9).
+
+### 2026-12-14 15:29 · Claude · process
+Read `docs/prompt-9.md` (apply group 1 of `add-move-propagation-mode`, the queue in wave mode only) and summarised it back; no work started, waiting for the user's go. Meta: a fresh session picks up its state from the prompt file before acting.
+
+### 2026-12-14 15:32 · User · implementation
+Ran `/openspec-apply-change add-move-propagation-mode` (prompt 9: group 1 only). For task 1.1, chose a readable text reference in `apps/sudoku/test/reference/`, with every branch of the four example grids.
+
+### 2026-12-14 15:32 · Claude · implementation
+Task 1.1 done: recorded today's behaviour before any engine change. `corpus.txt` holds one line per test grid (answer, attempts, dropped, total waves, waves of the winning branch, solution: 82 solutions, 1 no solution, 1 model error); `easy/medium/hard/diabolical.txt` hold every grid of every branch, wave by wave, as 9×9 candidates with `*` on the cells that changed (1, 2, 5 and 5 branches). Written by `Sudoku.Reference` (test support, Sudoku side); `reference_test.exs` compares a fresh solve with the files, and rewrites them only with `RECORD_REFERENCE=1`. Three runs give the same picture; whole suite passes (49 + 81 tests, 5 of them new). Meta: before a refactor, freeze the observable behaviour in a form a human can diff; the hidden choices (format, scope) went to the user instead of being decided silently.
+
+### 2026-12-14 15:34 · User · implementation
+Named the queue of causes `CSP.Causes` (offered: `CSP.CauseQueue`, `CSP.Causes`, `CSP.Agenda`).
+
+### 2026-12-14 15:34 · Claude · implementation
+Task 1.2 done: `CSP.Causes`, the queue of causes as plain data in the generic engine. Two lists, placements (cells fixed or left with one candidate) before the others, first in first out in each; a waiting cell keeps its place, a waiting cell that becomes a placement moves to the end of the placements; take all (wave mode) or take the first (move mode). Six tests, the four scenarios of the spec plus take all / take first; whole suite passes (55 + 81). Not used by the receiver yet. Meta: the new piece is built and tested alone before it is plugged in, as for the cells' calculation layer.
+
+### 2026-12-14 15:36 · Claude · implementation
+Task 1.3 done: `CSP.Interpreter.run/4` takes the causes as a new input; it still checks (invalid, solved) the groups of the cells that changed, and deduces (elimination, only place) only from the causes. `run/3` stays, with the changed cells as causes (Claude's choice, reported: existing callers and tests unchanged). Diff: 28 lines added, 16 removed, about half of them the module doc; the code change is one input, a `groups_of` helper, and two lists of groups instead of one (H2: the interpreter almost does not change, holds). Three new tests from the spec; one failed at first because the test guessed the order of the groups (row, column, block), fixed in the test. Whole suite passes, reference included (55 + 84). Meta: H2 is checked by the size and shape of a diff, shown to the user.
+
+### 2026-12-14 15:37 · Claude · implementation
+Task 1.4 done: the receiver keeps the queue of causes. After each wave it adds the cells that changed (every cell after the first wave, as before), takes every waiting cause (wave mode), runs the interpreter on them; causes that give no order send no wave and the next ones are taken; calm when the interpreter has no order and the queue is empty. H1a holds: the whole suite passes and the reference of task 1.1 is matched exactly (84 grids: answers, solutions, counters; four example grids: every grid of every branch, wave by wave), on four runs. The reference test was itself checked: one cell changed by hand in `hard.txt` makes it fail (a first try changed nothing, because the line chosen held no `=8`); the file was restored. Group 1 done (4/20). Meta: a refactor proven neutral against a frozen picture of behaviour, and the picture's test proven able to fail.
+
+### 2026-12-14 15:46 · User · process
+Asked to commit and push group 1, then to go on without asking, except for real questions.
+
+### 2026-12-14 15:46 · Claude · process
+Committed group 1 of `add-move-propagation-mode` (reference, `CSP.Causes`, interpreter with causes, receiver with the queue) and pushed. Meta: the user loosens the pace rule for the rest of this change: tasks are chained, questions only when a choice is truly open.

@@ -5,14 +5,20 @@ defmodule CSP.Interpreter do
   wave to the next, and knows nothing about Sudoku. It names groups, not
   cells; turning groups into cells is the addresser's job (design D4).
 
+  It keeps two jobs apart (design D18): it checks (invalid, solved) the
+  groups of the cells that changed in the last wave, and it deduces orders
+  only from the causes it is given, the cells taken from the queue of causes
+  (`CSP.Causes`). In wave mode the causes are the cells that changed.
+
   Deductions (design D6, D16):
 
-  - elimination, for rules `:all_different` and `:exactly_once`: a cell
-    that changed in the last wave and is now solved with a value gives
-    "remove {value}" in each of its groups, except that cell;
-  - only place, for rules `:exactly_once` only: when one of the rule's
-    values has a single possible cell left in the group, and that cell is
-    not solved yet, "that cell: keep only {that value}".
+  - elimination, for rules `:all_different` and `:exactly_once`: a cause
+    that is solved with a value gives "remove {value}" in each of its
+    groups, except that cell;
+  - only place, for rules `:exactly_once` only, in the groups of the causes:
+    when one of the rule's values has a single possible cell left in the
+    group, and that cell is not solved yet, "that cell: keep only {that
+    value}".
 
   Verdicts (design D7), in this order of priority:
 
@@ -27,16 +33,19 @@ defmodule CSP.Interpreter do
 
   @eliminating [:all_different, :exactly_once]
 
-  @doc "Reads a grid with the rules and the index."
+  @doc "Reads a grid with the rules and the index, the causes being the cells that changed."
   @spec run(Store.t(), [Rule.t()], Index.t()) :: Interpretation.t()
-  def run(%Store{} = store, rules, %Index{} = index) do
+  def run(%Store{} = store, rules, %Index{} = index),
+    do: run(store, store.changed, rules, index)
+
+  @doc "Reads a grid with the rules and the index, deducing only from `causes`."
+  @spec run(Store.t(), Enumerable.t(), [Rule.t()], Index.t()) :: Interpretation.t()
+  def run(%Store{} = store, causes, rules, %Index{} = index) do
     by_name = Map.new(rules, &{&1.name, &1})
-    changed = Enum.sort(store.changed)
-
-    rechecked =
-      changed |> Enum.flat_map(&Index.groups_of(index, &1)) |> Enum.uniq() |> Enum.sort()
-
+    causes = causes |> Enum.uniq() |> Enum.sort()
+    rechecked = groups_of(store.changed, index)
     rechecked_rules = Enum.map(rechecked, &Map.fetch!(by_name, &1))
+    deduced_rules = Enum.map(groups_of(causes, index), &Map.fetch!(by_name, &1))
 
     cond do
       invalid?(store, rechecked_rules) ->
@@ -47,11 +56,14 @@ defmodule CSP.Interpreter do
 
       true ->
         orders =
-          elimination(store, changed, index, by_name) ++ only_place(store, rechecked_rules)
+          elimination(store, causes, index, by_name) ++ only_place(store, deduced_rules)
 
         verdict(if(orders == [], do: :calm, else: :orders), orders, rechecked)
     end
   end
+
+  defp groups_of(cells, index),
+    do: cells |> Enum.flat_map(&Index.groups_of(index, &1)) |> Enum.uniq() |> Enum.sort()
 
   defp verdict(verdict, orders, rechecked),
     do: %Interpretation{verdict: verdict, orders: orders, rechecked: rechecked}
@@ -87,8 +99,8 @@ defmodule CSP.Interpreter do
 
   defp value_without_place?(_store, _rule), do: false
 
-  defp elimination(store, changed, index, by_name) do
-    for cell <- changed,
+  defp elimination(store, causes, index, by_name) do
+    for cell <- causes,
         %CellState{value: value} = state = Store.cell(store, cell),
         CellState.solved?(state),
         groups =
