@@ -1,5 +1,6 @@
 defmodule CSP.LabelsTest do
-  use ExUnit.Case, async: true
+  # Every test runs once per propagation mode (task 3.5).
+  use ExUnit.Case, async: true, parameterize: [%{propagation: :wave}, %{propagation: :move}]
 
   alias CSP.{Model, Rule, Solver}
 
@@ -21,8 +22,12 @@ defmodule CSP.LabelsTest do
     end
   end
 
-  test "a solve with one dead end: \"A is 1\" and \"A is 2\" are both children of the start" do
-    assert {:solution, _grid, counters} = Solver.solve(one_dead_end(), observer: self())
+  test "a solve with one dead end: \"A is 1\" and \"A is 2\" are both children of the start", %{
+    propagation: propagation
+  } do
+    assert {:solution, _grid, counters} =
+             Solver.solve(one_dead_end(), observer: self(), propagation: propagation)
+
     assert counters.dropped == 1
 
     [start, a1, a2 | _] = labels()

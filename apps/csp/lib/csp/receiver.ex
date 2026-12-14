@@ -9,14 +9,15 @@ defmodule CSP.Receiver do
   - a process (a GenServer) that starts the cells of its branch, linked to
     it, from a list of cell states, then runs the waves.
 
-  The loop of waves (design D5, D6, D7, D17): the first wave reads the
+  The loop of waves (design D5, D6, D7, D17, D20): the first wave reads the
   cells' starting states (it carries no order, or the `:first_orders` of an
-  attempt), every cell being counted as changed. After each wave, the cells
-  that changed are added to the queue of causes (`CSP.Causes`); every
-  waiting cause is taken (wave mode) and given to the interpreter with the
-  grid; its orders go through the router as the next wave. The waves end
-  when the interpreter says invalid or solved, or calm with no cause left
-  waiting. The receiver then sends
+  attempt). After each wave, the cells that changed are added to the queue
+  of causes (`CSP.Causes`), in the cells' order; the propagation mode takes
+  causes from the queue (all of them, or the first one) and gives them to
+  the interpreter with the grid; its orders go through the router as the
+  next wave. Causes that give no order send no wave: the next ones are
+  taken. The waves end when the interpreter says invalid or solved, or calm
+  with no cause left waiting. The receiver then sends
   `{:outcome, receiver, verdict, grid, waves}` to whoever started the branch
   (`waves` counts every wave sent, the first one included), and waits.
 
@@ -63,10 +64,18 @@ defmodule CSP.Receiver do
   - `:history`: a `CSP.History` to which each rebuilt grid is published with
     the branch label and wave number, without waiting (default: none; the
     receiver then does nothing). The copy wave is not published;
+  - `:propagation`: the propagation mode, `:wave` (default) or `:move`
+    (see `CSP.Propagation`);
+  - `:first_wave`: `:every_cell` (default) counts every cell as changed by
+    the first wave, so that every cell is a cause, the fixed ones first
+    (the start of a solve, design Q6 a); `:changes` counts only the cells
+    the first wave really changed (an attempt, whose parent was at calm,
+    design D21);
   - `:observer`: a process that receives `{:branch_started, receiver, label,
     cell_pids}` once its cells are started, then `{:grid, receiver, wave,
-    grid}` for each rebuilt grid, without the receiver waiting for it
-    (default: none).
+    grid}` for each rebuilt grid and `{:causes_taken, receiver, wave,
+    causes}` each time causes are taken after wave `wave`, without the
+    receiver waiting for it (default: none).
   """
   @spec start_link([{term(), CellState.t()}], keyword()) :: GenServer.on_start()
   def start_link(cells, opts \\ []) do
@@ -128,6 +137,8 @@ defmodule CSP.Receiver do
       observer: Keyword.get(opts, :observer),
       first_orders: Keyword.get(opts, :first_orders, []),
       causes: Causes.new(),
+      propagation: CSP.Propagation.module(Keyword.get(opts, :propagation, :wave)),
+      first_wave: Keyword.get(opts, :first_wave, :every_cell),
       wave: 0,
       events: %{},
       running: true,
@@ -179,19 +190,26 @@ defmodule CSP.Receiver do
   end
 
   defp close_wave(grid, state) do
-    # The first wave only reads the starting states: every cell counts as changed.
-    grid = if state.wave == 1, do: %{grid | changed: MapSet.new(Map.keys(grid.cells))}, else: grid
+    # The first wave of a solve only reads the starting states: every cell
+    # counts as changed.
+    grid =
+      if state.wave == 1 and state.first_wave == :every_cell,
+        do: %{grid | changed: MapSet.new(Map.keys(grid.cells))},
+        else: grid
+
     if state.observer, do: send(state.observer, {:grid, self(), state.wave, grid})
     if state.history, do: CSP.History.record(state.history, state.label, state.wave, grid)
 
-    next_causes(grid, Causes.add(state.causes, Enum.sort(grid.changed), grid), state)
+    changed = for {name, _} <- state.cells, Store.changed?(grid, name), do: name
+    next_causes(grid, Causes.add(state.causes, changed, grid), state)
   end
 
-  # Takes the waiting causes (wave mode: all of them) and runs the
-  # interpreter on them. Causes that give no order send no wave: the next
-  # ones are taken, until the queue is empty (design D17, D18).
+  # Takes causes with the propagation mode and runs the interpreter on them.
+  # Causes that give no order send no wave: the next ones are taken, until
+  # the queue is empty (design D17, D18).
   defp next_causes(grid, causes, state) do
-    {taken, rest} = Causes.take_all(causes)
+    {taken, rest} = state.propagation.take(causes)
+    if state.observer, do: send(state.observer, {:causes_taken, self(), state.wave, taken})
     interpretation = Interpreter.run(grid, taken, state.rules, state.index)
 
     case interpretation.verdict do

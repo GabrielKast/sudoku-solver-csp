@@ -1,5 +1,6 @@
 defmodule Sudoku.TraceTest do
-  use ExUnit.Case, async: true
+  # Every test runs once per propagation mode (task 3.5).
+  use ExUnit.Case, async: true, parameterize: [%{propagation: :wave}, %{propagation: :move}]
 
   alias Sudoku.{Checker, TestGrids, Trace}
 
@@ -71,8 +72,11 @@ defmodule Sudoku.TraceTest do
     %{grid1: grid1, grid2: grid2, two_fives: two_fives, malformed: malformed, hard: hard}
   end
 
-  test "the hard example: main line with two failed attempts hung where tried", %{hard: hard} do
-    {{:solution, _, counters}, trace} = Trace.solve(hard.puzzle)
+  test "the hard example: main line with two failed attempts hung where tried", %{
+    hard: hard,
+    propagation: propagation
+  } do
+    {{:solution, _, counters}, trace} = Trace.solve(hard.puzzle, propagation: propagation)
     assert trace.result == "solved"
     assert line(replay(trace)) == hard.solution
 
@@ -93,8 +97,11 @@ defmodule Sudoku.TraceTest do
     assert counters.attempts == 4
   end
 
-  test "a deep solve: every attempt appears once, no undo steps", %{grid2: grid2} do
-    {{:solution, _, counters}, trace} = Trace.solve(grid2.puzzle)
+  test "a deep solve: every attempt appears once, no undo steps", %{
+    grid2: grid2,
+    propagation: propagation
+  } do
+    {{:solution, _, counters}, trace} = Trace.solve(grid2.puzzle, propagation: propagation)
     assert Checker.check(grid2.puzzle, line(replay(trace))) == :ok
 
     steps = all_steps(trace.steps)
@@ -106,8 +113,11 @@ defmodule Sudoku.TraceTest do
     assert Enum.any?(steps, &(&1[:outcome] == "exhausted"))
   end
 
-  test "waves are numbered along each line, from 1, without going down", %{hard: hard} do
-    {_, trace} = Trace.solve(hard.puzzle)
+  test "waves are numbered along each line, from 1, without going down", %{
+    hard: hard,
+    propagation: propagation
+  } do
+    {_, trace} = Trace.solve(hard.puzzle, propagation: propagation)
 
     check = fn check, steps ->
       waves = for s <- steps, s[:type] != "branch", do: s[:wave]
@@ -119,20 +129,28 @@ defmodule Sudoku.TraceTest do
     check.(check, trace.steps)
   end
 
-  test "a grid solved by waves alone: no branch, no attempt", %{grid1: grid1} do
-    {{:solution, _, %{attempts: 0}}, trace} = Trace.solve(grid1.puzzle)
+  test "a grid solved by waves alone: no branch, no attempt", %{
+    grid1: grid1,
+    propagation: propagation
+  } do
+    {{:solution, _, %{attempts: 0}}, trace} = Trace.solve(grid1.puzzle, propagation: propagation)
     refute Enum.any?(trace.steps, &(&1[:type] == "branch" or &1[:attempt]))
     assert line(replay(trace)) == grid1.solution
   end
 
-  test "no solution: result noSolution", %{two_fives: two_fives} do
-    {{:no_solution, _}, trace} = Trace.solve(two_fives.puzzle)
+  test "no solution: result noSolution", %{two_fives: two_fives, propagation: propagation} do
+    {{:no_solution, _}, trace} = Trace.solve(two_fives.puzzle, propagation: propagation)
     assert trace.result == "noSolution"
     replay(trace)
   end
 
-  test "limit reached: result stopped, the attempt cut short marked stopped", %{grid2: grid2} do
-    {{:limit_reached, %{attempts: 20}}, trace} = Trace.solve(grid2.puzzle, budget: 20)
+  test "limit reached: result stopped, the attempt cut short marked stopped", %{
+    grid2: grid2,
+    propagation: propagation
+  } do
+    {{:limit_reached, %{attempts: 20}}, trace} =
+      Trace.solve(grid2.puzzle, budget: 20, propagation: propagation)
+
     assert trace.result == "stopped"
     steps = all_steps(trace.steps)
     assert Enum.count(steps, &(&1[:type] == "branch")) == 20
@@ -140,12 +158,12 @@ defmodule Sudoku.TraceTest do
     replay(trace)
   end
 
-  test "model error: no trace", %{malformed: malformed} do
-    assert {{:model_error, _}, nil} = Trace.solve(malformed.puzzle)
+  test "model error: no trace", %{malformed: malformed, propagation: propagation} do
+    assert {{:model_error, _}, nil} = Trace.solve(malformed.puzzle, propagation: propagation)
   end
 
-  test "the JSON reads back as the viewer's 1.3 document", %{hard: hard} do
-    {_, trace} = Trace.solve(hard.puzzle)
+  test "the JSON reads back as the viewer's 1.3 document", %{hard: hard, propagation: propagation} do
+    {_, trace} = Trace.solve(hard.puzzle, propagation: propagation)
     doc = JSON.decode!(Trace.to_json(trace))
 
     assert doc["version"] == "1.3"

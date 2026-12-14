@@ -1,20 +1,24 @@
 defmodule Sudoku.SearchStopTest do
-  use ExUnit.Case, async: true
+  # Every test runs once per propagation mode (task 3.5).
+  use ExUnit.Case, async: true, parameterize: [%{propagation: :wave}, %{propagation: :move}]
 
   alias CSP.{Index, Model, Search}
   alias Sudoku.{TestGrids, Text}
 
-  setup do
+  setup %{propagation: propagation} do
     Process.flag(:trap_exit, true)
     [_, grid2] = TestGrids.load("norvig.txt")
     {:ok, model} = Text.read(grid2.puzzle)
-    %{model: model}
+    %{model: model, opts: [propagation: propagation]}
   end
 
-  defp start_tree(model) do
+  defp start_tree(model, opts) do
     {:ok, tree} =
-      Search.start_link(Model.starting_states(model), Model.rules(model), Index.build(model),
-        observer: self()
+      Search.start_link(
+        Model.starting_states(model),
+        Model.rules(model),
+        Index.build(model),
+        [observer: self()] ++ opts
       )
 
     tree
@@ -58,9 +62,10 @@ defmodule Sudoku.SearchStopTest do
   end
 
   test "5.7 a dropped branch: its receiver and its 81 cells stop, and the tree goes on", %{
-    model: model
+    model: model,
+    opts: opts
   } do
-    tree = start_tree(model)
+    tree = start_tree(model, opts)
     {answer, branches, dropped} = collect_until_answer(tree, %{}, [])
 
     assert {:solution, _grid, counters} = answer
@@ -79,8 +84,8 @@ defmodule Sudoku.SearchStopTest do
     end
   end
 
-  test "5.8 after a solution, no cell and no receiver is running", %{model: model} do
-    tree = start_tree(model)
+  test "5.8 after a solution, no cell and no receiver is running", %{model: model, opts: opts} do
+    tree = start_tree(model, opts)
     {answer, branches, dropped} = collect_until_answer(tree, %{}, [])
     assert {:solution, _, _} = answer
     branches = watch_new_branches(branches)
@@ -89,9 +94,10 @@ defmodule Sudoku.SearchStopTest do
   end
 
   test "5.8 the tree fails during a solve: no cell and no receiver is left running", %{
-    model: model
+    model: model,
+    opts: opts
   } do
-    tree = start_tree(model)
+    tree = start_tree(model, opts)
     assert_receive {:branch_started, receiver, _label, cells}, 5_000
     branches = %{Process.monitor(receiver) => {receiver, Enum.map(cells, &Process.monitor/1)}}
 
@@ -103,8 +109,8 @@ defmodule Sudoku.SearchStopTest do
   end
 
   test "5.10 a request to stop from outside -> interrupted, with counters and no grid; nothing left running",
-       %{model: model} do
-    tree = start_tree(model)
+       %{model: model, opts: opts} do
+    tree = start_tree(model, opts)
     assert_receive {:branch_started, receiver, _label, cells}, 5_000
     branches = %{Process.monitor(receiver) => {receiver, Enum.map(cells, &Process.monitor/1)}}
 

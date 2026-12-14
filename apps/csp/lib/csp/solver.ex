@@ -10,7 +10,8 @@ defmodule CSP.Solver do
   `{:model_error, problems}`.
 
   Options are passed to the tree: `:heuristic`, `:budget`, `:observer`,
-  `:history`.
+  `:history`, and `:propagation` (`:wave`, the default, or `:move`; see
+  `CSP.Propagation`).
   """
 
   alias CSP.{Index, Model, ModelCheck, Search}

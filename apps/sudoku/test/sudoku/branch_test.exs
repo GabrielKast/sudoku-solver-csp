@@ -1,5 +1,6 @@
 defmodule Sudoku.BranchTest do
-  use ExUnit.Case, async: true
+  # Every test runs once per propagation mode (task 3.5).
+  use ExUnit.Case, async: true, parameterize: [%{propagation: :wave}, %{propagation: :move}]
 
   alias CSP.{CellState, Index, Model, Receiver, Store}
   alias Sudoku.{TestGrids, Text}
@@ -9,13 +10,14 @@ defmodule Sudoku.BranchTest do
     :ok
   end
 
-  defp run_branch(puzzle) do
+  defp run_branch(puzzle, propagation) do
     {:ok, model} = Text.read(puzzle)
 
     {:ok, receiver} =
       Receiver.start_link(Model.starting_states(model),
         rules: Model.rules(model),
-        index: Index.build(model)
+        index: Index.build(model),
+        propagation: propagation
       )
 
     assert_receive {:outcome, ^receiver, verdict, grid, waves}, 5_000
@@ -30,9 +32,11 @@ defmodule Sudoku.BranchTest do
     end)
   end
 
-  test "the easy grid (Norvig's grid1) -> solved, and every rule holds on the returned grid" do
+  test "the easy grid (Norvig's grid1) -> solved, and every rule holds on the returned grid", %{
+    propagation: propagation
+  } do
     [grid1 | _] = TestGrids.load("norvig.txt")
-    {verdict, grid, waves, model} = run_branch(grid1.puzzle)
+    {verdict, grid, waves, model} = run_branch(grid1.puzzle, propagation)
 
     assert verdict == :solved
     assert every_rule_holds?(grid, model)
@@ -44,15 +48,16 @@ defmodule Sudoku.BranchTest do
     assert waves > 1
   end
 
-  test "the grid with two 5s in row 4 -> invalid" do
+  test "the grid with two 5s in row 4 -> invalid", %{propagation: propagation} do
     [two_fives, _] = TestGrids.load("derived.txt")
-    {verdict, _grid, _waves, _model} = run_branch(two_fives.puzzle)
+    {verdict, _grid, _waves, _model} = run_branch(two_fives.puzzle, propagation)
     assert verdict == :invalid
   end
 
-  test "a branch starts from any list of cell states: a calm grid, with the chosen cell kept to one value" do
+  test "a branch starts from any list of cell states: a calm grid, with the chosen cell kept to one value",
+       %{propagation: propagation} do
     [_, grid2] = TestGrids.load("norvig.txt")
-    {verdict, calm, _waves, model} = run_branch(grid2.puzzle)
+    {verdict, calm, _waves, model} = run_branch(grid2.puzzle, propagation)
     assert verdict == :calm
 
     index = Index.build(model)
@@ -65,6 +70,8 @@ defmodule Sudoku.BranchTest do
         rules: Model.rules(model),
         index: index,
         first_orders: [CSP.Order.keep_only(cell, [value])],
+        first_wave: :changes,
+        propagation: propagation,
         observer: self()
       )
 

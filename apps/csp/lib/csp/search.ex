@@ -170,7 +170,11 @@ defmodule CSP.Search do
     cells' order;
   - `rules`, `index`: shared by every branch;
   - options: `:heuristic`, `:budget`, `:report_to` (default: the caller),
-    `:observer` and `:history` (passed to every receiver).
+    `:observer`, `:history` and `:propagation` (passed to every receiver;
+    the same mode for every branch, design D20).
+
+  The starting branch counts every cell as a cause; an attempt branch starts
+  with an empty queue, filled by the changes of its first wave (design D21).
   """
   def start_link(starting_states, rules, index, opts \\ []) do
     opts = Keyword.put_new(opts, :report_to, self())
@@ -191,6 +195,7 @@ defmodule CSP.Search do
       report_to: Keyword.fetch!(opts, :report_to),
       observer: Keyword.get(opts, :observer),
       history: Keyword.get(opts, :history),
+      propagation: Keyword.get(opts, :propagation, :wave),
       receivers: %{},
       ids: %{},
       copies: %{}
@@ -271,6 +276,8 @@ defmodule CSP.Search do
         rules: state.rules,
         index: state.index,
         first_orders: orders,
+        first_wave: if(id == 0, do: :every_cell, else: :changes),
+        propagation: state.propagation,
         observer: state.observer,
         history: state.history
       )

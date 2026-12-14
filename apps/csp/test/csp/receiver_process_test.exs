@@ -1,5 +1,6 @@
 defmodule CSP.ReceiverProcessTest do
-  use ExUnit.Case, async: true
+  # Every test runs once per propagation mode (task 3.5).
+  use ExUnit.Case, async: true, parameterize: [%{propagation: :wave}, %{propagation: :move}]
 
   alias CSP.{CellState, Receiver}
 
@@ -31,21 +32,27 @@ defmodule CSP.ReceiverProcessTest do
 
   @abc_rule CSP.Rule.exactly_once("A B C", ["A", "B", "C"], [1, 2, 3])
 
-  test "first wave: the first grid given to the interpreter lists A, B and C as changed" do
-    {:ok, receiver} = Receiver.start_link(@abc, rules: [@abc_rule], observer: self())
+  test "first wave: the first grid given to the interpreter lists A, B and C as changed", %{
+    propagation: propagation
+  } do
+    {:ok, receiver} =
+      Receiver.start_link(@abc, rules: [@abc_rule], observer: self(), propagation: propagation)
+
     assert_receive {:grid, ^receiver, 1, grid}
     assert grid.changed == MapSet.new(["A", "B", "C"])
     assert CSP.Store.cell(grid, "C") == CellState.new([1, 2, 3])
   end
 
-  test "A, B, C -> calm, C solved with 3, A and B still {1, 2}" do
-    {:ok, receiver} = Receiver.start_link(@abc, rules: [@abc_rule])
+  test "A, B, C -> calm, C fixed with 3, A and B still {1, 2}", %{propagation: propagation} do
+    {:ok, receiver} = Receiver.start_link(@abc, rules: [@abc_rule], propagation: propagation)
     assert_receive {:outcome, ^receiver, :calm, grid, waves}
     assert CSP.Store.cell(grid, "C") == CellState.fixed(3)
     assert CSP.Store.cell(grid, "A") == CellState.new([1, 2])
     assert CSP.Store.cell(grid, "B") == CellState.new([1, 2])
-    # Wave 1 reads; wave 2 carries "C: keep only {3}"; C changed and is solved,
-    # so wave 3 carries "remove {3} in A B C, except C", which changes nothing.
+    # Wave 1 reads; wave 2 carries "C: keep only {3}" (no other cell has the
+    # 3, so no removal); C is left with one candidate, so wave 3 carries
+    # "C: fix 3"; then C, fixed, has nothing left to remove: calm. Same in
+    # move mode, whose other causes (A, B) give no order.
     assert waves == 3
   end
 end

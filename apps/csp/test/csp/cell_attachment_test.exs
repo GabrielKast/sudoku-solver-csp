@@ -28,7 +28,8 @@ defmodule CSP.CellAttachmentTest do
 
     Process.exit(stand_in, :shutdown)
 
-    assert_receive {:DOWN, ^ref, :process, ^cell, :shutdown}
+    # A generous wait: the whole suite runs many processes at once.
+    assert_receive {:DOWN, ^ref, :process, ^cell, :shutdown}, 2_000
     refute Process.alive?(cell)
   end
 

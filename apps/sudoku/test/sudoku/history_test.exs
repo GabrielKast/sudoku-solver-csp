@@ -1,18 +1,19 @@
 defmodule Sudoku.HistoryTest do
-  use ExUnit.Case, async: true
+  # Every test runs once per propagation mode (task 3.5).
+  use ExUnit.Case, async: true, parameterize: [%{propagation: :wave}, %{propagation: :move}]
 
   alias CSP.{History, Solver}
   alias Sudoku.{TestGrids, Text}
 
-  setup do
+  setup %{propagation: propagation} do
     [_, grid2] = TestGrids.load("norvig.txt")
     {:ok, model} = Text.read(grid2.puzzle)
-    %{model: model}
+    %{model: model, opts: [propagation: propagation]}
   end
 
-  test "grids are recorded with their labels during a solve", %{model: model} do
+  test "grids are recorded with their labels during a solve", %{model: model, opts: opts} do
     {:ok, history} = History.start_link()
-    assert {:solution, _, counters} = Solver.solve(model, history: history)
+    assert {:solution, _, counters} = Solver.solve(model, [history: history] ++ opts)
 
     labels = History.branches(history)
     assert length(labels) == counters.attempts + 1
@@ -27,28 +28,35 @@ defmodule Sudoku.HistoryTest do
   end
 
   test "same puzzle with and without the history -> same answer and same solution", %{
-    model: model
+    model: model,
+    opts: opts
   } do
     {:ok, history} = History.start_link()
-    assert Solver.solve(model, history: history) == Solver.solve(model)
+    assert Solver.solve(model, [history: history] ++ opts) == Solver.solve(model, opts)
   end
 
-  test "the history stopped halfway -> the solve still ends with the same answer", %{model: model} do
+  test "the history stopped halfway -> the solve still ends with the same answer", %{
+    model: model,
+    opts: opts
+  } do
     Process.flag(:trap_exit, true)
     {:ok, history} = History.start_link()
-    {:ok, tree} = Solver.start(model, history: history, observer: self())
+    {:ok, tree} = Solver.start(model, [history: history, observer: self()] ++ opts)
 
     # Stop the history once the first attempt (branch 1) has started.
     assert_receive {:branch_started, _, %{branch: 1}, _}, 5_000
     GenServer.stop(history)
 
     assert_receive {:search_answer, ^tree, answer}, 30_000
-    assert answer == Solver.solve(model)
+    assert answer == Solver.solve(model, opts)
   end
 
-  test "candidates only shrink: every pair of successive grids of every branch", %{model: model} do
+  test "candidates only shrink: every pair of successive grids of every branch", %{
+    model: model,
+    opts: opts
+  } do
     {:ok, history} = History.start_link()
-    assert {:solution, _, _} = Solver.solve(model, history: history)
+    assert {:solution, _, _} = Solver.solve(model, [history: history] ++ opts)
 
     pairs =
       for %{branch: b} <- History.branches(history),
