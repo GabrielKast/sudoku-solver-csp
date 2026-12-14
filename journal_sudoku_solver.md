@@ -878,3 +878,51 @@ Asked to commit and push the journal.
 
 ### 2026-12-14 00:45 · Claude · process
 Committed the journal entries since the licences (the JSON formatting question and the `less` explanation) and pushed to GitHub. Meta: routine publication of the raw material.
+
+### 2026-12-14 13:10 · User · process
+Asked Claude to read the latest files to find out where development stands.
+
+### 2026-12-14 13:10 · Claude · process
+Read the last commits, the end of the journal and the one-pager, and summed up the state: the first engine is built and archived, trace format 1.3 is written and accepted by the viewer, the repository is public on GitHub with its licences, and no OpenSpec change is open. Noticed that the one-pager still says 122 tests where the journal says 125. Meta: picking up the work at the start of a session, from the files and not from memory.
+
+### 2026-12-14 13:13 · User · architecture
+Bothered that, at the start of a replay, the viewer walks through every empty cell one by one to set its candidates; asked whether, in a CSP spirit, this step could be avoided or made automatic, beyond simply writing the candidates into the JSON.
+
+### 2026-12-14 13:13 · Claude · architecture
+Checked a 1.3 trace (`diabolical.json`): wave 1 is 53 "eliminateCandidate" steps, one per empty cell, because the trace starts every empty cell at 1 to 9 and the engine's first wave applies the givens. Explained that this first wave is real CSP work (the givens' consequences), already done at once in the engine; the one-by-one effect comes from the trace laying a wave out cell by cell. Proposed three options: (A) the viewer plays a whole wave as one step, using the "wave" field already in 1.3; (B) a starting candidates field in the file, i.e. "wave 0" computed before the replay; (C) the viewer computes the candidates itself, ruled out because it was agreed the viewer holds no solving logic. Recommended A, for the viewer to decide since it owns the format. Nothing changed. Meta: a display annoyance turned into a question about what a wave means on screen.
+
+### 2026-12-14 13:16 · User · architecture
+Corrected Claude: what bothers them is not the 53 steps on screen but adding something specific to a generic engine.
+
+### 2026-12-14 13:16 · Claude · architecture
+Checked the code: the engine has no special step for the starting candidates. `CSP.Model.starting_states/1` gives a cell with a starting value the state "solved", and every other cell its starting candidates (1 to 9 for Sudoku, set by `Sudoku.model/1`); the first wave is the interpreter applying the rules to that grid, like any later wave. So the "update all candidates" step is ordinary propagation, already generic and automatic; nothing Sudoku-specific is in `apps/csp`. Of the earlier options, B (starting candidates in the file) would only touch `Sudoku.Trace`, and could take the engine's first-wave grid instead of computing anything. Meta: Claude had answered the wrong worry; the user's correction moved the question from display back to where the boundary between generic and specific lies.
+
+### 2026-12-14 13:21 · User · tooling
+Said Claude's answer did not settle it, and pasted the viewer session's proposal: a pure module (`src/replay/moves.ts`) that turns a line of steps into list rows: a move (assign or unassign) with the eliminations before it folded under it, a group of eliminations alone when no placement follows, and a variation (branch) whose rows are computed only when unfolded.
+
+### 2026-12-14 13:21 · Claude · tooling
+Reviewed the proposal against `diabolical.json`, wave by wave: it touches neither the engine nor the trace, which answers the concern about keeping the generic engine clean. Raised one point: folding eliminations under the NEXT placement suggests a cause that does not exist. Wave 1 is 53 eliminations, wave 2 three placements, so all 53 would sit under the first placement of wave 2; in wave 10 (A e e e A e e e A) eliminations sit under a placement of the same wave, while everything in a wave happens at once and comes from the previous wave. Proposed grouping by the "wave" field the trace already carries (one row per wave: its placements, then "n eliminations", unfoldable). For the viewer to decide. Meta: a display idea checked against real trace data before agreeing to it.
+
+### 2026-12-14 13:26 · User · tooling
+Pasted the viewer session's answer: it adopts one row per wave (click = grid at the end of the wave, ▸ unfolds its steps, variations unchanged), and asks three things: a neutral fallback for traces without "wave" (each placement on its own row, consecutive eliminations grouped apart), whether a successful attempt (attempt: true) shares its wave with other steps, and the path of a 1.3 trace to try in the browser.
+
+### 2026-12-14 13:26 · Claude · tooling
+Answered from the solver side. (1) The fallback is fine: it suggests no cause. (2) A successful attempt is always alone in its wave, by construction: the branch's first grid is its parent's calm grid with only the try placed, so that wave holds just the assign; checked on `diabolical.json` (waves 4 and 6) and on a fresh hard trace (waves 7 and 16). Attempts are marked only on the main line; inside a variation the try is the branch's "try" field. (3) Wrote `hard-1.3.json` at the root (untracked, like the other traces) with the hard example, next to `diabolical.json`; both have waves and two failed variations. Meta: the producer answers the consumer's questions with checks on real files, not from memory of the code.
+
+### 2026-12-14 13:44 · User · tooling
+Pasted the viewer session's closing note on format 1.3: nothing to change on the solver side; the contract is the published schema (gabrielkast.github.io/sudoku-replay-viewer/schema/trace.schema.json); "wave" expected on every non-branch step, branches included; the successful attempt gets its own ★ row; "result" shown at the end of the main line; outcome and result never checked; both solver files checked valid and displayed; how to validate a file with jsonschema; how to show a trace online (?trace=<url>&step=84.20, served with CORS, e.g. raw.githubusercontent.com or a Gist).
+
+### 2026-12-14 13:44 · Claude · tooling
+Checked the note against the solver's output: `diabolical.json` and `hard-1.3.json` carry the published schema address, version 1.3 and a result, and every non-branch step has a "wave", nested branches included. Validated both against the published schema (fetched, run with jsonschema in a throwaway environment): valid. No code change. Meta: the contract negotiated between the two sessions is closed, and checked on the consumer's published schema rather than taken on its word.
+
+### 2026-12-14 13:47 · User · documentation
+Agreed to update `CLAUDE.md` and the one-pager.
+
+### 2026-12-14 13:47 · Claude · documentation
+`CLAUDE.md`: the `mix sudoku.solve` entry now gives the published schema address, the viewer-only check (a branch's try cell must be empty), and how to show a trace online (`?trace=<file URL>&step=84.20`, served with CORS). One-pager: the trace paragraph now points to the published format instead of "the viewer's work in progress", says each step has its wave so the viewer shows one row per wave, explains how to show a file online, and the test count is fixed (125: 49 engine, 76 Sudoku, checked with `mix test`). Meta: documentation catching up with a contract closed between two sessions.
+
+### 2026-12-14 13:53 · User · process
+Asked to commit and push.
+
+### 2026-12-14 13:53 · Claude · process
+Committed `CLAUDE.md`, the one-pager and the journal (status check, the generic-engine question, the per-wave display agreed with the viewer, the closing check of format 1.3) and pushed to GitHub. Meta: routine publication.

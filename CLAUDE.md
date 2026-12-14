@@ -14,7 +14,8 @@ Commands, run from the repository root:
 - `mix cmd --app csp mix test` (or `--app sudoku`): run one app's tests.
 - `mix test apps/csp/test/csp_test.exs`: run one test file.
 - `mix format`: format the code; `mix format --check-formatted` checks it without changing anything.
-- `mix sudoku.solve "<81 characters>" [name]`: solves one grid and writes one trace for the Sudoku Replay Viewer (`/home/g/wks/sudoku-viewer`, format 1.3, whose schema the viewer owns): `<name>.json`, the main line (path to the solution) with each failed attempt as a nested `branch` step where it was tried, as variations in chess; it prints the solve's time in seconds.milliseconds. Code in `apps/sudoku/lib/sudoku/trace.ex`.
+- `mix sudoku.solve "<81 characters>" [name]`: solves one grid and writes one trace for the Sudoku Replay Viewer (`/home/g/wks/sudoku-viewer`, format 1.3, whose schema the viewer owns and publishes at https://gabrielkast.github.io/sudoku-replay-viewer/schema/trace.schema.json; the viewer also checks that a branch's `try` cell is empty at that point of its line, which the schema cannot say): `<name>.json`, the main line (path to the solution) with each failed attempt as a nested `branch` step where it was tried, as variations in chess; it prints the solve's time in seconds.milliseconds. Code in `apps/sudoku/lib/sudoku/trace.ex`.
+  To show a trace online: `https://gabrielkast.github.io/sudoku-replay-viewer/?trace=<file URL>` (add `&step=84.20` to open step 20 of the variation at step 84); the file must be served with CORS, e.g. raw.githubusercontent.com or a GitHub Gist.
   Examples, the first grid of each Sudoku Exchange level file (`apps/sudoku/test/grids/exchange_*.txt`):
 
   ```

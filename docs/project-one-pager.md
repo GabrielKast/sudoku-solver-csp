@@ -35,7 +35,9 @@ Decided on 2026-12-11, refined while coding on 2026-12-13 (details in `openspec/
 - The easy grids are solved by waves alone, with no guess. The hardest one in the set (Norvig's "hard" example) needs attempts.
 - A history can record every grid on the side. It showed that, from one wave to the next, a cell never gains a candidate. The solver gives the same answer with or without it.
 - Your choice rule and the classic one were compared on the 84 grids (`mix run scripts/compare_rules.exs`): they give the same kind of answer everywhere. Each needs fewer attempts on 17 grids, and both need the same number on 49. In total the classic rule makes fewer attempts (195 against 337), mostly because of one grid (Norvig's hard one: 25 against 147). Without that grid, it is 170 against 190. This is one small set of grids, so it does not say which rule is better in general.
-- `mix sudoku.solve "<grid>" norvig2` solves a grid and writes one file for your Sudoku viewer, `norvig2.json` (format 1.3): the main line, which is the path to the solution, and each failed attempt as a variation hung where it was tried, as in chess, with no steps to undo it. On Norvig's hard grid: 147 attempts, 141 of them failed variations. The file is accepted by the viewer's own checks (schema and loader of the viewer's 1.3 work in progress).
+- `mix sudoku.solve "<grid>" norvig2` solves a grid and writes one file for your Sudoku viewer, `norvig2.json` (format 1.3): the main line, which is the path to the solution, and each failed attempt as a variation hung where it was tried, as in chess, with no steps to undo it. On Norvig's hard grid: 147 attempts, 141 of them failed variations. The file follows the viewer's published format (https://gabrielkast.github.io/sudoku-replay-viewer/schema/trace.schema.json), checked against it. Every step carries its wave number, so the viewer lists the moves one row per wave, as in a chess game.
+
+  To show a file online, put it somewhere that lets other sites read it (raw.githubusercontent.com or a GitHub Gist), then open `https://gabrielkast.github.io/sudoku-replay-viewer/?trace=<file address>`. Add `&step=84.20` to open step 20 of the variation hung at step 84.
 
   To try it, the first grid of each level of the test set:
 
@@ -55,7 +57,7 @@ Decided on 2026-12-11, refined while coding on 2026-12-13 (details in `openspec/
 
   The command prints the time of the solve itself in seconds.milliseconds (building the file is not counted). Times vary from one run to the next and depend on the machine; Norvig's hard grid takes about 2.3 s.
 
-- 122 automated tests pass (`mix test`).
+- 125 automated tests pass (`mix test`): 49 for the engine, 76 for Sudoku.
 
 ## Your words and the code's names
 
